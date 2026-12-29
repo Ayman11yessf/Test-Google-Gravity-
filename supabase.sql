@@ -200,6 +200,10 @@ drop policy if exists chat_messages_insert on public.chat_messages;
 create policy chat_messages_insert on public.chat_messages for insert to authenticated with check (
   sender_id = auth.uid()
 );
+drop policy if exists chat_messages_delete on public.chat_messages;
+create policy chat_messages_delete on public.chat_messages for delete to authenticated using (
+  sender_id = auth.uid()
+);
 
 create or replace function public.create_chat_group(p_name text, p_icon text default '💬', p_members uuid[] default '{}')
 returns uuid language plpgsql security definer set search_path = public as $$

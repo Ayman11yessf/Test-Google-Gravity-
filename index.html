@@ -523,6 +523,41 @@ button.c-who { cursor:pointer; } button.c-who:hover strong { text-decoration:und
   .chats-shell[data-view="list"] .chats-main { display:none; }
   .chats-back { display:inline-flex; }
 }
+/* Enhanced Video Display & Chat UX */
+.msg-video-wrap { position:relative; border-radius:14px; overflow:hidden; background:#020814; border:1px solid #78bfff38; box-shadow:0 8px 24px #0006; max-width:min(340px,68vw); }
+.msg-media-vid { width:100%; max-width:100%; max-height:290px; display:block; background:#020814; object-fit:contain; border:0; border-radius:0; }
+.msg-video-bar { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 10px; background:linear-gradient(180deg,#071630dd,#040d1eee); border-top:1px solid #78bfff22; font-size:.76rem; color:#b8d7fa; }
+.msg-video-dur { display:inline-flex; align-items:center; gap:5px; font-weight:700; direction:ltr; }
+.msg-video-expand { font:inherit; font-size:.75rem; font-weight:800; padding:4px 10px; border-radius:8px; border:1px solid #49d7ff55; background:#168cff2a; color:#fff; cursor:pointer; display:inline-flex; align-items:center; gap:4px; }
+.msg-video-expand:hover { background:#168cff55; }
+#videoLightbox { border:1px solid #78bfff44; border-radius:22px; background:#040d1f; color:var(--text); padding:16px; width:min(94vw,920px); max-width:94vw; text-align:center; box-shadow:0 30px 90px #000d; }
+#videoLightbox::backdrop { background:#020a1ae8; backdrop-filter:blur(6px); }
+.vlb-head { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px; }
+.vlb-head strong { font-size:1rem; color:#e6f1ff; }
+.vlb-actions { display:flex; align-items:center; gap:8px; }
+#vlbVideo { width:100%; max-height:74vh; border-radius:14px; background:#000; outline:none; }
+.chat-date-sep { align-self:center; padding:4px 12px; border-radius:99px; background:#0c2549cc; border:1px solid #78bfff26; color:#9dc5f0; font-size:.74rem; font-weight:700; margin:6px 0; }
+.msg-wrap { position:relative; animation:msgIn .18s ease-out; }
+@keyframes msgIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
+.msg-col { display:grid; gap:4px; min-width:0; }
+.msg-actions { display:flex; align-items:center; gap:3px; opacity:0; transition:opacity .15s; padding:2px 4px; }
+.msg-wrap:hover .msg-actions, .msg-wrap:focus-within .msg-actions { opacity:1; }
+@media(hover:none) { .msg-actions { opacity:.85; } }
+.msg-act-btn { border:1px solid #78bfff28; background:#081a38cc; color:#cfe3ff; border-radius:8px; padding:3px 7px; font-size:.76rem; cursor:pointer; line-height:1.2; }
+.msg-act-btn:hover { background:#168cff44; color:#fff; }
+.msg-act-btn.del:hover { background:#d6334f66; border-color:#ff6b6b88; }
+.msg-reply-quote { padding:6px 10px; border-radius:10px; background:#04112677; border-inline-start:3px solid #49d7ff; font-size:.78rem; color:#cfe3ff; display:grid; gap:2px; }
+.msg-reply-quote strong { color:#75d7ff; font-size:.74rem; }
+.msg-reply-quote span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:240px; }
+.msg-reacts { display:flex; flex-wrap:wrap; gap:4px; }
+.msg-react-pill { font:inherit; font-size:.76rem; padding:2px 8px; border-radius:99px; border:1px solid #78bfff33; background:#0a2246cc; color:#e6f1ff; cursor:pointer; display:inline-flex; align-items:center; gap:4px; }
+.msg-react-pill.on { border-color:#49d7ffaa; background:#168cff38; }
+.chat-reply-bar { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:7px 12px; border-radius:11px; background:#0c2a54; border:1px solid #49d7ff44; border-inline-start:3px solid #49d7ff; font-size:.82rem; }
+.chat-reply-bar[hidden] { display:none; }
+.chat-reply-bar span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#d6e8ff; }
+.chats-drop-overlay { position:absolute; inset:10px; z-index:15; border-radius:18px; border:2px dashed #49d7ff; background:#061a3be6; display:grid; place-items:center; text-align:center; font-weight:800; font-size:1.05rem; color:#fff; pointer-events:none; }
+.chats-drop-overlay[hidden] { display:none; }
+.chats-main-actions { display:flex; align-items:center; gap:6px; }
 </style>
 </head>
 <body>
@@ -945,10 +980,21 @@ button.c-who { cursor:pointer; } button.c-who:hover strong { text-decoration:und
     <p id="lbCap" class="muted"></p>
   </dialog>
   <dialog id="chatsDialog" class="dlg chats-dlg" aria-label="الدردشات"></dialog>
+  <dialog id="videoLightbox" aria-label="عرض الفيديو">
+    <div class="vlb-head">
+      <strong id="vlbTitle">🎥 عرض الفيديو</strong>
+      <div class="vlb-actions">
+        <a id="vlbDownload" class="auth-btn ghost" download style="text-decoration:none;padding:6px 12px;font-size:.82rem;">⬇ تحميل</a>
+        <button type="button" id="vlbClose" class="auth-btn ghost" aria-label="إغلاق">×</button>
+      </div>
+    </div>
+    <video id="vlbVideo" controls playsinline></video>
+    <p id="vlbCap" class="muted"></p>
+  </dialog>
   <div id="toast" role="status" aria-live="polite"></div>
   <button type="button" id="toTop" aria-label="العودة للأعلى" hidden>↑</button>
-  <script src="config.js?v=25" defer></script>
+  <script src="config.js?v=26" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" defer></script>
-  <script src="main.js?v=25" defer></script>
+  <script src="main.js?v=26" defer></script>
 </body>
 </html>
