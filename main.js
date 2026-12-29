@@ -1187,7 +1187,8 @@ const CHAT_I18N = {
   'أفلت الصورة أو الفيديو هنا للإرسال': ['Drop image or video here to send', 'Suelta la imagen o video aquí para enviar'],
   'اليوم': ['Today', 'Hoy'],
   'أمس': ['Yesterday', 'Ayer'],
-  'تعذّر تشغيل الفيديو.': ['Could not play video.', 'No se pudo reproducir el video.']
+  'تعذّر تشغيل الفيديو.': ['Could not play video.', 'No se pudo reproducir el video.'],
+  'تفاعل': ['React', 'Reaccionar']
 };
 const origT = window.T;
 window.T = s => {
@@ -2011,19 +2012,31 @@ function renderMainPane() {
   });
   emojiPop.append(eGrid);
 
+  const mkSvg = (d, vb = '0 0 24 24') => {
+    const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    s.setAttribute('viewBox', vb); s.setAttribute('fill', 'none'); s.setAttribute('stroke', 'currentColor');
+    s.setAttribute('stroke-width', '2'); s.setAttribute('stroke-linecap', 'round'); s.setAttribute('stroke-linejoin', 'round');
+    s.setAttribute('aria-hidden', 'true');
+    s.innerHTML = d;
+    return s;
+  };
+
   const form = el('form', 'chats-compose');
-  const emojiBtn = el('button', 'chats-tool-btn', '😊');
+  const emojiBtn = el('button', 'chats-tool-btn emoji');
   emojiBtn.type = 'button'; emojiBtn.title = T('إيموجي'); emojiBtn.setAttribute('aria-label', T('إيموجي'));
+  emojiBtn.append(mkSvg('<circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/>'));
   emojiBtn.addEventListener('click', e => { e.stopPropagation(); emojiPop.hidden = !emojiPop.hidden; });
 
   const imgInput = el('input'); imgInput.type = 'file'; imgInput.accept = 'image/*'; imgInput.hidden = true;
-  const imgBtn = el('button', 'chats-tool-btn', '📷');
+  const imgBtn = el('button', 'chats-tool-btn photo');
   imgBtn.type = 'button'; imgBtn.title = T('إرسال صورة'); imgBtn.setAttribute('aria-label', T('إرسال صورة'));
+  imgBtn.append(mkSvg('<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/>'), el('span', 'btn-lbl', T('صورة')));
   imgBtn.addEventListener('click', () => imgInput.click());
 
   const vidInput = el('input'); vidInput.type = 'file'; vidInput.accept = 'video/*'; vidInput.hidden = true;
-  const vidBtn = el('button', 'chats-tool-btn', '🎥');
+  const vidBtn = el('button', 'chats-tool-btn video');
   vidBtn.type = 'button'; vidBtn.title = T('إرسال فيديو'); vidBtn.setAttribute('aria-label', T('إرسال فيديو'));
+  vidBtn.append(mkSvg('<rect x="2" y="6" width="14" height="12" rx="2.5"/><path d="m16 10 5-3v10l-5-3z"/>'), el('span', 'btn-lbl', T('فيديو')));
   vidBtn.addEventListener('click', () => vidInput.click());
 
   const handleFile = async (file, kind) => {
@@ -2054,8 +2067,10 @@ function renderMainPane() {
     }
   });
 
-  const sendBtn = el('button', 'auth-btn', T('إرسال'));
+  const sendBtn = el('button', 'chats-send-btn');
   sendBtn.type = 'submit';
+  sendBtn.setAttribute('aria-label', T('إرسال'));
+  sendBtn.append(mkSvg('<path d="M22 2 11 13"/><path d="m22 2-7 20-4-9-9-4Z"/>'), el('span', 'btn-lbl', T('إرسال')));
 
   form.append(emojiBtn, imgBtn, vidBtn, imgInput, vidInput, composeInput, sendBtn);
   form.addEventListener('submit', async e => {
@@ -2242,13 +2257,31 @@ function renderMessages() {
       renderReplyBar();
       if (composeInput) composeInput.focus();
     });
-    const lk = el('button', 'msg-act-btn', '❤️');
-    lk.type = 'button'; lk.title = '❤️';
-    lk.addEventListener('click', () => toggleMsgReact(roomKey, m.id, '❤️'));
-    const th = el('button', 'msg-act-btn', '👍');
-    th.type = 'button'; th.title = '👍';
-    th.addEventListener('click', () => toggleMsgReact(roomKey, m.id, '👍'));
-    acts.append(rpl, lk, th);
+
+    const reactWrap = el('div', 'msg-react-wrap');
+    const reactBtn = el('button', 'msg-act-btn', '😊+');
+    reactBtn.type = 'button'; reactBtn.title = T('تفاعل'); reactBtn.setAttribute('aria-label', T('تفاعل'));
+    const reactPop = el('div', 'msg-react-pop');
+    reactPop.hidden = true;
+    const REACT_EMOJIS = ['❤️','👍','😂','😮','😢','😡','🔥','👏','🎉','💯','😍','🤩','🥳','🙏','💪','✨','👀','💀','🤯','🫶','🎮','🏆','🚀','💙'];
+    REACT_EMOJIS.forEach(em => {
+      const opt = el('button', 'msg-react-opt', em);
+      opt.type = 'button';
+      opt.addEventListener('click', e => {
+        e.stopPropagation();
+        reactPop.hidden = true;
+        toggleMsgReact(roomKey, m.id, em);
+      });
+      reactPop.append(opt);
+    });
+    reactBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      const wasHidden = reactPop.hidden;
+      msgsEl.querySelectorAll('.msg-react-pop').forEach(p => { p.hidden = true; });
+      reactPop.hidden = !wasHidden;
+    });
+    reactWrap.append(reactBtn, reactPop);
+    acts.append(rpl, reactWrap);
 
     if (m.text) {
       const cp = el('button', 'msg-act-btn', '📋');
@@ -2268,6 +2301,7 @@ function renderMessages() {
     wrap.append(col, acts);
     msgsEl.append(wrap);
   });
+  msgsEl.addEventListener('click', () => msgsEl.querySelectorAll('.msg-react-pop').forEach(p => { p.hidden = true; }));
   msgsEl.scrollTop = msgsEl.scrollHeight;
 }
 
