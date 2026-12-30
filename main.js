@@ -1352,9 +1352,19 @@ async function loadAllData() {
   let cloudGroups = [];
   if (await detectCloudChats()) {
     try {
-      const gr = await sb().from('chat_groups').select('id,name,icon,created_by').order('created_at', { ascending: false });
+      const gr = await sb().from('chat_groups').select('id,name,icon,avatar_url,created_by').order('created_at', { ascending: false });
       if (gr.data) {
-        cloudGroups = gr.data.map(g => ({ id: g.id, name: g.name, icon: g.icon || '💬', members: [], source: 'cloud' }));
+        cloudGroups = await Promise.all(gr.data.map(async g => {
+          let members = [];
+          try {
+            const mr = await sb().rpc('chat_group_members_info', { p_group_id: g.id });
+            if (!mr.error && Array.isArray(mr.data)) members = mr.data.map(m => ({
+              id: m.user_id, name: m.nickname || m.display_name || T('عضو'), nickname: m.nickname || '',
+              isCreator: !!m.is_creator
+            }));
+          } catch (e) {}
+          return { id: g.id, name: g.name, icon: g.icon || '💬', avatarUrl: g.avatar_url || '', createdBy: g.created_by, members, source: 'cloud' };
+        }));
       }
     } catch (e) {}
   }
@@ -1650,12 +1660,12 @@ function renderSubpanel() {
       ok.disabled = true;
 
       const mems = [{ id: myId(), name: myName() }, ...[...selected].map(x => ({ id: x.uid || x.id, name: x.name }))];
-      let newGrp = { id: 'g_' + Date.now(), name: gname, icon: chosenIcon, members: mems, source: 'local' };
+      let newGrp = { id: 'g_' + Date.now(), name: gname, icon: chosenIcon, members: mems, createdBy: myId(), source: 'local' };
 
       if (await detectCloudChats()) {
         try {
           const r = await sb().rpc('create_chat_group', { p_name: gname, p_icon: chosenIcon, p_members: [...selected].filter(x => x.source === 'cloud').map(x => x.uid) });
-          if (!r.error && r.data) newGrp = { id: r.data, name: gname, icon: chosenIcon, members: mems, source: 'cloud' };
+          if (!r.error && r.data) newGrp = { id: r.data, name: gname, icon: chosenIcon, members: mems, createdBy: myId(), source: 'cloud' };
         } catch (e) {}
       }
 
@@ -1816,7 +1826,7 @@ function activeConversationMeta() {
     const g = state.groups.find(x => grpKey(x.id) === state.activeKey);
     if (!g) return null;
     const names = g.members.map(m => m.name).join('، ');
-    return { kind: 'group', key: state.activeKey, name: g.name, icon: g.icon || '💬', subtitle: (g.members.length || 1) + ' ' + T('أعضاء') + (names ? ' · ' + names : ''), group: g };
+    return { kind: 'group', key: state.activeKey, name: g.name, icon: g.icon || '💬', avatarUrl: g.avatarUrl || '', subtitle: g.members.length + ' ' + T('أعضاء') + (names ? ' · ' + names : ''), group: g };
   }
   return null;
 }
@@ -1909,6 +1919,114 @@ function toggleMsgReact(roomKey, msgId, emoji) {
   renderMessages();
 }
 
+
+function saveLocalGroup(group) {
+  const loc = localStore.getJson(K_GROUPS, []);
+  const idx = loc.findIndex(x => String(x.id) === String(group.id));
+  if (idx >= 0) loc[idx] = group;
+  else loc.unshift(group);
+  localStore.setJson(K_GROUPS, loc);
+}
+
+function showChatGroupMembers(group) {
+  const members = group.members || [];
+  const lines = members.map((m, i) => `${i + 1}. ${m.name || T('عضو')}${m.isCreator ? ' 👑' : ''}`);
+  alert(`${T('أعضاء الغروب')} (${members.length})\n\n${lines.join('\n') || T('لا توجد بيانات أعضاء حالياً.')}`);
+}
+
+async function changeChatGroupNickname(group) {
+  const meMember = (group.members || []).find(m => String(m.id) === String(myId()));
+  const current = meMember?.nickname || '';
+  const value = prompt(T('اكتب كنيتك داخل هذا الغروب (حتى 24 حرفاً):'), current);
+  if (value === null) return;
+  const nickname = value.trim().replace(/\s+/g, ' ');
+  if (!nickname || nickname.length > 24) { toast(T('الكنية يجب أن تكون بين حرف واحد و24 حرفاً.')); return; }
+  if (group.source === 'cloud') {
+    const r = await sb().rpc('set_chat_group_nickname', { p_group_id: group.id, p_nickname: nickname });
+    if (r.error) { toast(T('تعذر تغيير الكنية. تأكد من تطبيق تحديث قاعدة البيانات.')); return; }
+  }
+  const member = (group.members || []).find(m => String(m.id) === String(myId()));
+  if (member) { member.nickname = nickname; member.name = nickname; }
+  else (group.members ||= []).push({ id: myId(), name: nickname, nickname });
+  if (group.source === 'local') saveLocalGroup(group);
+  toast(T('تم تغيير كنيتك في الغروب ✓'));
+  renderMainPane(); renderSidebarList();
+}
+
+async function leaveChatGroup(group) {
+  if (!confirm(T('هل تريد مغادرة هذا الغروب؟'))) return;
+  if (group.source === 'cloud') {
+    const r = await sb().rpc('leave_chat_group', { p_group_id: group.id });
+    if (r.error) { toast(T('تعذرت مغادرة الغروب.')); return; }
+  } else {
+    const meId = String(myId());
+    group.members = (group.members || []).filter(m => String(m.id) !== meId);
+    saveLocalGroup(group);
+  }
+  state.groups = state.groups.filter(g => !(String(g.id) === String(group.id) && group.source === 'cloud'));
+  if (group.source === 'local') state.groups = state.groups.filter(g => String(g.id) !== String(group.id));
+  state.activeKey = null; state.mobileView = 'list';
+  if (shell) shell.dataset.view = 'list';
+  toast(T('غادرت الغروب.'));
+  renderSidebarList(); renderMainPane();
+}
+
+async function manageChatGroup(group) {
+  const nextName = prompt(T('اسم الغروب الجديد:'), group.name || '');
+  if (nextName === null) return;
+  const name = nextName.trim().replace(/\s+/g, ' ');
+  if (!name || name.length > 40) { toast(T('اسم الغروب يجب أن يكون بين حرف واحد و40 حرفاً.')); return; }
+
+  const nextIcon = prompt(T('رمز الغروب (إيموجي):'), group.icon || '💬');
+  if (nextIcon === null) return;
+  const icon = nextIcon.trim() || '💬';
+
+  let avatarUrl = group.avatarUrl || '';
+  if (confirm(T('هل تريد تغيير صورة الغروب؟'))) {
+    const input = el('input'); input.type = 'file'; input.accept = 'image/*';
+    const file = await new Promise(resolve => {
+      input.addEventListener('change', () => resolve(input.files?.[0] || null), { once: true });
+      input.click();
+    });
+    if (file) {
+      if (file.size > 5 * 1024 * 1024) { toast(T('الصورة يجب ألا تتجاوز 5 ميغابايت.')); return; }
+      if (group.source !== 'cloud') {
+        toast(T('تغيير صورة الغروب متاح للغروبات السحابية حالياً.'));
+        return;
+      }
+      const ext = (file.name.split('.').pop() || 'png').replace(/[^a-z0-9]/gi, '').toLowerCase() || 'png';
+      const path = `${myId()}/group-avatars/${group.id}-${Date.now()}.${ext}`;
+      const up = await sb().storage.from('chat-media').upload(path, file, { upsert: true, contentType: file.type || 'image/png' });
+      if (up.error) { toast(T('تعذر رفع صورة الغروب.')); return; }
+      avatarUrl = sb().storage.from('chat-media').getPublicUrl(path).data.publicUrl;
+    }
+  }
+
+  if (group.source === 'cloud') {
+    const r = await sb().rpc('update_chat_group', { p_group_id: group.id, p_name: name, p_icon: icon, p_avatar_url: avatarUrl || null });
+    if (r.error) { toast(T('تعذر حفظ الإعدادات. تأكد من تطبيق تحديث قاعدة البيانات.')); return; }
+  }
+  group.name = name; group.icon = icon; group.avatarUrl = avatarUrl;
+  if (group.source === 'local') saveLocalGroup(group);
+  toast(T('تم تحديث الغروب ✓'));
+  renderMainPane(); renderSidebarList();
+
+  if (confirm(T('هل تريد حذف هذا الغروب نهائياً؟'))) {
+    if (!confirm(T('تأكيد أخير: سيتم حذف الغروب ورسائله وأعضائه.'))) return;
+    if (group.source === 'cloud') {
+      const r = await sb().rpc('delete_chat_group', { p_group_id: group.id });
+      if (r.error) { toast(T('تعذر حذف الغروب.')); return; }
+    } else {
+      localStore.setJson(K_GROUPS, localStore.getJson(K_GROUPS, []).filter(g => String(g.id) !== String(group.id)));
+    }
+    state.groups = state.groups.filter(g => String(g.id) !== String(group.id));
+    state.activeKey = null; state.mobileView = 'list';
+    if (shell) shell.dataset.view = 'list';
+    toast(T('تم حذف الغروب.'));
+    renderSidebarList(); renderMainPane();
+  }
+}
+
 function renderMainPane() {
   if (!mainPane) return;
   mainPane.textContent = '';
@@ -1938,8 +2056,15 @@ function renderMainPane() {
   backBtn.addEventListener('click', () => { state.mobileView = 'list'; if (shell) shell.dataset.view = 'list'; });
   head.append(backBtn);
 
-  if (meta.kind === 'group') head.append(el('div', 'grp-avatar', meta.icon));
-  else if (window.DOEY_AVATAR) head.append(window.DOEY_AVATAR({ avatar_url: meta.avatar }, meta.name, 40));
+  if (meta.kind === 'group') {
+    const gav = el('div', 'grp-avatar', meta.icon);
+    if (meta.avatarUrl) {
+      const img = el('img'); img.src = meta.avatarUrl; img.alt = meta.name;
+      img.style.width = '100%'; img.style.height = '100%'; img.style.objectFit = 'cover'; img.style.borderRadius = 'inherit';
+      gav.textContent = ''; gav.append(img);
+    }
+    head.append(gav);
+  } else if (window.DOEY_AVATAR) head.append(window.DOEY_AVATAR({ avatar_url: meta.avatar }, meta.name, 40));
   else {
     const av = el('span', 'avatar', meta.name.slice(0, 1).toUpperCase());
     av.style.width = '40px'; av.style.height = '40px';
@@ -1968,6 +2093,31 @@ function renderMainPane() {
       renderSidebarList();
     });
     headActions.append(addMemBtn);
+
+    const membersBtn = el('button', 'auth-btn ghost', '👥 ' + T('الأعضاء') + ' (' + meta.group.members.length + ')');
+    membersBtn.type = 'button'; membersBtn.style.padding = '7px 11px'; membersBtn.style.fontSize = '.8rem';
+    membersBtn.addEventListener('click', () => showChatGroupMembers(meta.group));
+    headActions.append(membersBtn);
+
+    const nicknameBtn = el('button', 'auth-btn ghost', '✏️ ' + T('كنيتي'));
+    nicknameBtn.type = 'button'; nicknameBtn.style.padding = '7px 11px'; nicknameBtn.style.fontSize = '.8rem';
+    nicknameBtn.addEventListener('click', () => changeChatGroupNickname(meta.group));
+    headActions.append(nicknameBtn);
+
+    const isCreator = meta.group.source === 'cloud'
+      ? String(meta.group.createdBy || '') === String(myId())
+      : String(meta.group.createdBy || meta.group.ownerId || '') === String(myId());
+    if (isCreator) {
+      const settingsBtn = el('button', 'auth-btn ghost', '⚙️ ' + T('إعدادات الغروب'));
+      settingsBtn.type = 'button'; settingsBtn.style.padding = '7px 11px'; settingsBtn.style.fontSize = '.8rem';
+      settingsBtn.addEventListener('click', () => manageChatGroup(meta.group));
+      headActions.append(settingsBtn);
+    } else {
+      const leaveBtn = el('button', 'auth-btn ghost', '🚪 ' + T('مغادرة'));
+      leaveBtn.type = 'button'; leaveBtn.style.padding = '7px 11px'; leaveBtn.style.fontSize = '.8rem';
+      leaveBtn.addEventListener('click', () => leaveChatGroup(meta.group));
+      headActions.append(leaveBtn);
+    }
   }
   const clearBtn = el('button', 'chats-tool-btn', '🧹');
   clearBtn.type = 'button'; clearBtn.title = T('مسح المحادثة'); clearBtn.setAttribute('aria-label', T('مسح المحادثة'));
