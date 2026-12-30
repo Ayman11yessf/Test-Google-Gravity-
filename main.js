@@ -1188,7 +1188,41 @@ const CHAT_I18N = {
   'اليوم': ['Today', 'Hoy'],
   'أمس': ['Yesterday', 'Ayer'],
   'تعذّر تشغيل الفيديو.': ['Could not play video.', 'No se pudo reproducir el video.'],
-  'تفاعل': ['React', 'Reaccionar']
+  'تفاعل': ['React', 'Reaccionar'],
+  'إعدادات الغروب': ['Group settings', 'Ajustes del grupo'],
+  'مسؤول الغروب': ['Group admin', 'Admin del grupo'],
+  'مسؤول': ['Admin', 'Admin'],
+  'أنت المسؤول': ['You are admin', 'Eres admin'],
+  'عدد الأعضاء': ['Members', 'Miembros'],
+  'أعضاء الغروب': ['Group members', 'Miembros del grupo'],
+  'تغيير اسم الغروب': ['Change group name', 'Cambiar nombre del grupo'],
+  'تغيير صورة الغروب': ['Change group picture', 'Cambiar imagen del grupo'],
+  'رفع صورة': ['Upload image', 'Subir imagen'],
+  'إزالة الصورة': ['Remove image', 'Quitar imagen'],
+  'حفظ': ['Save', 'Guardar'],
+  'كنيتك في الغروب': ['Your nickname in this group', 'Tu apodo en este grupo'],
+  'اكتب كنية جديدة...': ['Enter a nickname...', 'Escribe un apodo...'],
+  'مسح الكنية': ['Clear nickname', 'Borrar apodo'],
+  'حذف الغروب': ['Delete group', 'Eliminar grupo'],
+  'الخروج من الغروب': ['Leave group', 'Salir del grupo'],
+  'هل أنت متأكد من حذف الغروب وجميع رسائله؟': ['Are you sure you want to delete this group and all its messages?', '¿Seguro que quieres eliminar este grupo y todos sus mensajes?'],
+  'هل أنت متأكد من الخروج من هذا الغروب؟': ['Are you sure you want to leave this group?', '¿Seguro que quieres salir de este grupo?'],
+  'تأكيد الحذف': ['Confirm delete', 'Confirmar eliminación'],
+  'تأكيد الخروج': ['Confirm leave', 'Confirmar salida'],
+  'تم تحديث اسم الغروب ✓': ['Group name updated ✓', 'Nombre del grupo actualizado ✓'],
+  'تم تحديث صورة الغروب ✓': ['Group picture updated ✓', 'Imagen del grupo actualizada ✓'],
+  'تم تحديث أيقونة الغروب ✓': ['Group icon updated ✓', 'Icono del grupo actualizado ✓'],
+  'تم تحديث كنيتك ✓': ['Nickname updated ✓', 'Apodo actualizado ✓'],
+  'تم مسح الكنية ✓': ['Nickname cleared ✓', 'Apodo borrado ✓'],
+  'تم حذف الغروب ✓': ['Group deleted ✓', 'Grupo eliminado ✓'],
+  'تم الخروج من الغروب ✓': ['You left the group ✓', 'Saliste del grupo ✓'],
+  'فشل تنفيذ العملية، حاول مرة أخرى.': ['Action failed, please try again.', 'La acción falló, inténtalo de nuevo.'],
+  'الاسم الأصلي': ['Original name', 'Nombre original'],
+  'اضغط لعرض الإعدادات والأعضاء': ['Click for settings & members', 'Pulsa para ajustes y miembros'],
+  'منطقة الخطر': ['Danger zone', 'Zona de peligro'],
+  'لا يوجد أعضاء مسجلون بعد.': ['No members listed yet.', 'Aún no hay miembros.'],
+  'تمت إزالة الصورة ✓': ['Image removed ✓', 'Imagen quitada ✓'],
+  'صانع الغروب': ['Group creator', 'Creador del grupo']
 };
 const origT = window.T;
 window.T = s => {
@@ -1352,26 +1386,151 @@ async function loadAllData() {
   let cloudGroups = [];
   if (await detectCloudChats()) {
     try {
-      const gr = await sb().from('chat_groups').select('id,name,icon,avatar_url,created_by').order('created_at', { ascending: false });
+      let gr = await sb().from('chat_groups').select('id,name,icon,image_url,created_by').order('created_at', { ascending: false });
+      if (gr.error) {
+        gr = await sb().from('chat_groups').select('id,name,icon,created_by').order('created_at', { ascending: false });
+      }
       if (gr.data) {
-        cloudGroups = await Promise.all(gr.data.map(async g => {
-          let members = [];
-          try {
-            const mr = await sb().rpc('chat_group_members_info', { p_group_id: g.id });
-            if (!mr.error && Array.isArray(mr.data)) members = mr.data.map(m => ({
-              id: m.user_id, name: m.nickname || m.display_name || T('عضو'), nickname: m.nickname || '',
-              isCreator: !!m.is_creator
-            }));
-          } catch (e) {}
-          return { id: g.id, name: g.name, icon: g.icon || '💬', avatarUrl: g.avatar_url || '', createdBy: g.created_by, members, source: 'cloud' };
+        cloudGroups = gr.data.map(g => ({
+          id: g.id,
+          name: g.name,
+          icon: g.icon || '💬',
+          imageUrl: g.image_url || '',
+          createdBy: g.created_by || '',
+          members: [],
+          memberCount: 0,
+          source: 'cloud'
         }));
       }
     } catch (e) {}
   }
+  const normLoc = locGroups.map(g => ({
+    ...g,
+    icon: g.icon || '💬',
+    imageUrl: g.imageUrl || '',
+    createdBy: g.createdBy || (g.members && g.members[0] ? g.members[0].id : myId()),
+    members: Array.isArray(g.members) ? g.members : [],
+    source: 'local'
+  }));
   const seenGids = new Set(cloudGroups.map(g => String(g.id)));
-  state.groups = [...cloudGroups, ...locGroups.filter(g => !seenGids.has(String(g.id)))];
+  state.groups = [...cloudGroups, ...normLoc.filter(g => !seenGids.has(String(g.id)))];
+
+  // Fetch member lists for cloud groups in background so counts are accurate
+  if (cloudGroups.length) {
+    Promise.all(cloudGroups.map(g => loadGroupMembers(g))).then(() => {
+      if (dlg.open) {
+        renderSidebarList();
+        if (state.activeKey && state.activeKey.startsWith('grp:')) renderMainPane();
+      }
+    }).catch(() => {});
+  }
 
   updateBadge();
+}
+
+function saveLocalGroup(group) {
+  const loc = localStore.getJson(K_GROUPS, []);
+  const idx = loc.findIndex(x => String(x.id) === String(group.id));
+  if (idx >= 0) loc[idx] = group;
+  else loc.unshift(group);
+  localStore.setJson(K_GROUPS, loc);
+}
+
+function removeLocalGroup(groupId) {
+  const loc = localStore.getJson(K_GROUPS, []).filter(x => String(x.id) !== String(groupId));
+  localStore.setJson(K_GROUPS, loc);
+}
+
+function isGroupAdmin(g) {
+  if (!g) return false;
+  if (g.createdBy) return String(g.createdBy) === String(myId());
+  if (g.source === 'local') {
+    return !g.members || !g.members.length || String(g.members[0].id) === String(myId());
+  }
+  return false;
+}
+
+function getMyGroupNickname(g) {
+  if (!g || !Array.isArray(g.members)) return '';
+  const meStr = String(myId());
+  const row = g.members.find(m => String(m.id) === meStr);
+  return row && row.nickname ? String(row.nickname).trim() : '';
+}
+
+function memberDisplayName(m) {
+  if (!m) return T('عضو');
+  const nick = (m.nickname || '').trim();
+  return nick || m.name || T('عضو');
+}
+
+function makeGroupAvatar(g, size = 40) {
+  const box = el('div', 'grp-avatar' + (g && g.imageUrl ? ' grp-avatar-img' : ''));
+  if (size !== 40) {
+    box.style.width = size + 'px';
+    box.style.height = size + 'px';
+    if (size >= 60) {
+      box.style.borderRadius = '22px';
+      box.style.fontSize = '2.1rem';
+    }
+  }
+  if (g && g.imageUrl) {
+    const img = el('img');
+    img.src = g.imageUrl;
+    img.alt = g.name || '';
+    box.append(img);
+  } else {
+    box.textContent = (g && g.icon) || '💬';
+  }
+  return box;
+}
+
+function groupMemberCount(g) {
+  if (!g) return 1;
+  if (Array.isArray(g.members) && g.members.length > 0) return g.members.length;
+  return g.memberCount || 1;
+}
+
+async function loadGroupMembers(g) {
+  if (!g) return [];
+  if (g.source !== 'cloud' || !(await detectCloudChats())) {
+    if (!Array.isArray(g.members)) g.members = [];
+    if (!g.members.length) g.members = [{ id: g.createdBy || myId(), name: myName(), nickname: '', isAdmin: true }];
+    g.memberCount = g.members.length;
+    return g.members;
+  }
+  try {
+    const rpc = await sb().rpc('get_chat_group_members', { p_group_id: g.id });
+    if (!rpc.error && Array.isArray(rpc.data)) {
+      g.members = rpc.data.map(r => ({
+        id: r.user_id,
+        name: r.display_name || T('عضو'),
+        avatar: r.avatar_url || '',
+        nickname: r.nickname || '',
+        isAdmin: !!r.is_admin
+      }));
+      g.memberCount = g.members.length;
+      return g.members;
+    }
+  } catch (e) {}
+  try {
+    const q = await sb().from('chat_group_members').select('user_id,nickname').eq('group_id', g.id);
+    if (!q.error && Array.isArray(q.data)) {
+      g.members = q.data.map(r => {
+        const fr = state.friends.find(f => String(f.uid) === String(r.user_id));
+        const isMe = String(r.user_id) === String(myId());
+        return {
+          id: r.user_id,
+          name: isMe ? myName() : (fr ? fr.name : T('عضو')),
+          avatar: fr ? (fr.avatar || '') : '',
+          nickname: r.nickname || '',
+          isAdmin: String(r.user_id) === String(g.createdBy)
+        };
+      });
+      g.memberCount = g.members.length;
+      return g.members;
+    }
+  } catch (e) {}
+  return g.members || [];
 }
 
 async function loadMessagesFor(roomKey) {
@@ -1659,13 +1818,14 @@ function renderSubpanel() {
       if (!gname) { toast(T('أدخل اسم الغروب أولاً.')); return; }
       ok.disabled = true;
 
-      const mems = [{ id: myId(), name: myName() }, ...[...selected].map(x => ({ id: x.uid || x.id, name: x.name }))];
-      let newGrp = { id: 'g_' + Date.now(), name: gname, icon: chosenIcon, members: mems, createdBy: myId(), source: 'local' };
+      const creatorId = myId();
+      const mems = [{ id: creatorId, name: myName(), nickname: '', isAdmin: true }, ...[...selected].map(x => ({ id: x.uid || x.id, name: x.name, nickname: '', isAdmin: false }))];
+      let newGrp = { id: 'g_' + Date.now(), name: gname, icon: chosenIcon, imageUrl: '', createdBy: creatorId, members: mems, memberCount: mems.length, source: 'local' };
 
       if (await detectCloudChats()) {
         try {
           const r = await sb().rpc('create_chat_group', { p_name: gname, p_icon: chosenIcon, p_members: [...selected].filter(x => x.source === 'cloud').map(x => x.uid) });
-          if (!r.error && r.data) newGrp = { id: r.data, name: gname, icon: chosenIcon, members: mems, createdBy: myId(), source: 'cloud' };
+          if (!r.error && r.data) newGrp = { id: r.data, name: gname, icon: chosenIcon, imageUrl: '', createdBy: creatorId, members: mems, memberCount: mems.length, source: 'cloud' };
         } catch (e) {}
       }
 
@@ -1773,7 +1933,7 @@ function renderSidebarList() {
     btn.type = 'button';
 
     if (it.kind === 'group') {
-      btn.append(el('div', 'grp-avatar', it.icon));
+      btn.append(makeGroupAvatar(it.group, 40));
     } else if (window.DOEY_AVATAR) {
       btn.append(window.DOEY_AVATAR({ avatar_url: it.avatar }, it.name, 40));
     } else {
@@ -1787,7 +1947,7 @@ function renderSidebarList() {
     top.append(el('span', 'chat-row-name', it.name));
     if (it.lastMsg) top.append(el('span', 'chat-row-time', fmtTime(it.lastMsg.createdAt)));
 
-    let subText = it.kind === 'group' ? ((it.group.members.length || 1) + ' ' + T('أعضاء')) : T('صديق');
+    let subText = it.kind === 'group' ? (groupMemberCount(it.group) + ' ' + T('أعضاء')) : T('صديق');
     if (it.lastMsg) {
       if (it.lastMsg.mediaType === 'image') subText = '📷 ' + T('صورة') + (it.lastMsg.text ? ' · ' + it.lastMsg.text : '');
       else if (it.lastMsg.mediaType === 'video') subText = '🎥 ' + T('فيديو') + (it.lastMsg.text ? ' · ' + it.lastMsg.text : '');
@@ -1811,6 +1971,10 @@ async function openConversation(key) {
   localStore.setJson(K_UNREAD, state.unread);
   updateBadge();
   await loadMessagesFor(key);
+  if (key.startsWith('grp:')) {
+    const g = state.groups.find(x => grpKey(x.id) === key);
+    if (g) await loadGroupMembers(g);
+  }
   renderSidebarList();
   renderMainPane();
 }
@@ -1825,8 +1989,9 @@ function activeConversationMeta() {
   if (state.activeKey.startsWith('grp:')) {
     const g = state.groups.find(x => grpKey(x.id) === state.activeKey);
     if (!g) return null;
-    const names = g.members.map(m => m.name).join('، ');
-    return { kind: 'group', key: state.activeKey, name: g.name, icon: g.icon || '💬', avatarUrl: g.avatarUrl || '', subtitle: g.members.length + ' ' + T('أعضاء') + (names ? ' · ' + names : ''), group: g };
+    const cnt = groupMemberCount(g);
+    const names = (g.members || []).map(m => memberDisplayName(m)).join('، ');
+    return { kind: 'group', key: state.activeKey, name: g.name, icon: g.icon || '💬', imageUrl: g.imageUrl || '', subtitle: cnt + ' ' + T('أعضاء') + (names ? ' · ' + names : ''), group: g };
   }
   return null;
 }
@@ -1919,114 +2084,6 @@ function toggleMsgReact(roomKey, msgId, emoji) {
   renderMessages();
 }
 
-
-function saveLocalGroup(group) {
-  const loc = localStore.getJson(K_GROUPS, []);
-  const idx = loc.findIndex(x => String(x.id) === String(group.id));
-  if (idx >= 0) loc[idx] = group;
-  else loc.unshift(group);
-  localStore.setJson(K_GROUPS, loc);
-}
-
-function showChatGroupMembers(group) {
-  const members = group.members || [];
-  const lines = members.map((m, i) => `${i + 1}. ${m.name || T('عضو')}${m.isCreator ? ' 👑' : ''}`);
-  alert(`${T('أعضاء الغروب')} (${members.length})\n\n${lines.join('\n') || T('لا توجد بيانات أعضاء حالياً.')}`);
-}
-
-async function changeChatGroupNickname(group) {
-  const meMember = (group.members || []).find(m => String(m.id) === String(myId()));
-  const current = meMember?.nickname || '';
-  const value = prompt(T('اكتب كنيتك داخل هذا الغروب (حتى 24 حرفاً):'), current);
-  if (value === null) return;
-  const nickname = value.trim().replace(/\s+/g, ' ');
-  if (!nickname || nickname.length > 24) { toast(T('الكنية يجب أن تكون بين حرف واحد و24 حرفاً.')); return; }
-  if (group.source === 'cloud') {
-    const r = await sb().rpc('set_chat_group_nickname', { p_group_id: group.id, p_nickname: nickname });
-    if (r.error) { toast(T('تعذر تغيير الكنية. تأكد من تطبيق تحديث قاعدة البيانات.')); return; }
-  }
-  const member = (group.members || []).find(m => String(m.id) === String(myId()));
-  if (member) { member.nickname = nickname; member.name = nickname; }
-  else (group.members ||= []).push({ id: myId(), name: nickname, nickname });
-  if (group.source === 'local') saveLocalGroup(group);
-  toast(T('تم تغيير كنيتك في الغروب ✓'));
-  renderMainPane(); renderSidebarList();
-}
-
-async function leaveChatGroup(group) {
-  if (!confirm(T('هل تريد مغادرة هذا الغروب؟'))) return;
-  if (group.source === 'cloud') {
-    const r = await sb().rpc('leave_chat_group', { p_group_id: group.id });
-    if (r.error) { toast(T('تعذرت مغادرة الغروب.')); return; }
-  } else {
-    const meId = String(myId());
-    group.members = (group.members || []).filter(m => String(m.id) !== meId);
-    saveLocalGroup(group);
-  }
-  state.groups = state.groups.filter(g => !(String(g.id) === String(group.id) && group.source === 'cloud'));
-  if (group.source === 'local') state.groups = state.groups.filter(g => String(g.id) !== String(group.id));
-  state.activeKey = null; state.mobileView = 'list';
-  if (shell) shell.dataset.view = 'list';
-  toast(T('غادرت الغروب.'));
-  renderSidebarList(); renderMainPane();
-}
-
-async function manageChatGroup(group) {
-  const nextName = prompt(T('اسم الغروب الجديد:'), group.name || '');
-  if (nextName === null) return;
-  const name = nextName.trim().replace(/\s+/g, ' ');
-  if (!name || name.length > 40) { toast(T('اسم الغروب يجب أن يكون بين حرف واحد و40 حرفاً.')); return; }
-
-  const nextIcon = prompt(T('رمز الغروب (إيموجي):'), group.icon || '💬');
-  if (nextIcon === null) return;
-  const icon = nextIcon.trim() || '💬';
-
-  let avatarUrl = group.avatarUrl || '';
-  if (confirm(T('هل تريد تغيير صورة الغروب؟'))) {
-    const input = el('input'); input.type = 'file'; input.accept = 'image/*';
-    const file = await new Promise(resolve => {
-      input.addEventListener('change', () => resolve(input.files?.[0] || null), { once: true });
-      input.click();
-    });
-    if (file) {
-      if (file.size > 5 * 1024 * 1024) { toast(T('الصورة يجب ألا تتجاوز 5 ميغابايت.')); return; }
-      if (group.source !== 'cloud') {
-        toast(T('تغيير صورة الغروب متاح للغروبات السحابية حالياً.'));
-        return;
-      }
-      const ext = (file.name.split('.').pop() || 'png').replace(/[^a-z0-9]/gi, '').toLowerCase() || 'png';
-      const path = `${myId()}/group-avatars/${group.id}-${Date.now()}.${ext}`;
-      const up = await sb().storage.from('chat-media').upload(path, file, { upsert: true, contentType: file.type || 'image/png' });
-      if (up.error) { toast(T('تعذر رفع صورة الغروب.')); return; }
-      avatarUrl = sb().storage.from('chat-media').getPublicUrl(path).data.publicUrl;
-    }
-  }
-
-  if (group.source === 'cloud') {
-    const r = await sb().rpc('update_chat_group', { p_group_id: group.id, p_name: name, p_icon: icon, p_avatar_url: avatarUrl || null });
-    if (r.error) { toast(T('تعذر حفظ الإعدادات. تأكد من تطبيق تحديث قاعدة البيانات.')); return; }
-  }
-  group.name = name; group.icon = icon; group.avatarUrl = avatarUrl;
-  if (group.source === 'local') saveLocalGroup(group);
-  toast(T('تم تحديث الغروب ✓'));
-  renderMainPane(); renderSidebarList();
-
-  if (confirm(T('هل تريد حذف هذا الغروب نهائياً؟'))) {
-    if (!confirm(T('تأكيد أخير: سيتم حذف الغروب ورسائله وأعضائه.'))) return;
-    if (group.source === 'cloud') {
-      const r = await sb().rpc('delete_chat_group', { p_group_id: group.id });
-      if (r.error) { toast(T('تعذر حذف الغروب.')); return; }
-    } else {
-      localStore.setJson(K_GROUPS, localStore.getJson(K_GROUPS, []).filter(g => String(g.id) !== String(group.id)));
-    }
-    state.groups = state.groups.filter(g => String(g.id) !== String(group.id));
-    state.activeKey = null; state.mobileView = 'list';
-    if (shell) shell.dataset.view = 'list';
-    toast(T('تم حذف الغروب.'));
-    renderSidebarList(); renderMainPane();
-  }
-}
-
 function renderMainPane() {
   if (!mainPane) return;
   mainPane.textContent = '';
@@ -2057,13 +2114,10 @@ function renderMainPane() {
   head.append(backBtn);
 
   if (meta.kind === 'group') {
-    const gav = el('div', 'grp-avatar', meta.icon);
-    if (meta.avatarUrl) {
-      const img = el('img'); img.src = meta.avatarUrl; img.alt = meta.name;
-      img.style.width = '100%'; img.style.height = '100%'; img.style.objectFit = 'cover'; img.style.borderRadius = 'inherit';
-      gav.textContent = ''; gav.append(img);
-    }
-    head.append(gav);
+    const gAv = makeGroupAvatar(meta.group, 40);
+    gAv.style.cursor = 'pointer';
+    gAv.addEventListener('click', () => openGroupSettings(meta.group));
+    head.append(gAv);
   } else if (window.DOEY_AVATAR) head.append(window.DOEY_AVATAR({ avatar_url: meta.avatar }, meta.name, 40));
   else {
     const av = el('span', 'avatar', meta.name.slice(0, 1).toUpperCase());
@@ -2071,53 +2125,26 @@ function renderMainPane() {
     head.append(av);
   }
 
-  const peer = el('div', 'chats-peer');
+  const peer = el('div', 'chats-peer' + (meta.kind === 'group' ? ' clickable' : ''));
   peer.append(el('strong', '', meta.name), el('span', '', meta.subtitle));
+  if (meta.kind === 'group') {
+    peer.title = T('اضغط لعرض الإعدادات والأعضاء');
+    peer.addEventListener('click', () => openGroupSettings(meta.group));
+  }
   head.append(peer);
 
   const headActions = el('div', 'chats-main-actions');
   if (meta.kind === 'group') {
     const addMemBtn = el('button', 'auth-btn ghost', '➕ ' + T('إضافة عضو'));
     addMemBtn.type = 'button'; addMemBtn.style.padding = '7px 11px'; addMemBtn.style.fontSize = '.8rem';
-    addMemBtn.addEventListener('click', () => {
-      const existing = new Set(meta.group.members.map(m => String(m.id)));
-      const candidates = state.friends.filter(f => !existing.has(String(f.uid || f.id)));
-      if (!candidates.length) { toast(T('لا يوجد أعضاء متاحون للإضافة.')); return; }
-      const next = candidates[0];
-      meta.group.members.push({ id: next.uid || next.id, name: next.name });
-      const loc = localStore.getJson(K_GROUPS, []);
-      const idx = loc.findIndex(x => x.id === meta.group.id);
-      if (idx >= 0) { loc[idx] = meta.group; localStore.setJson(K_GROUPS, loc); }
-      toast(T('تمت إضافة العضو ✓') + ' (' + next.name + ')');
-      renderMainPane();
-      renderSidebarList();
-    });
-    headActions.append(addMemBtn);
-
-    const membersBtn = el('button', 'auth-btn ghost', '👥 ' + T('الأعضاء') + ' (' + meta.group.members.length + ')');
-    membersBtn.type = 'button'; membersBtn.style.padding = '7px 11px'; membersBtn.style.fontSize = '.8rem';
-    membersBtn.addEventListener('click', () => showChatGroupMembers(meta.group));
-    headActions.append(membersBtn);
-
-    const nicknameBtn = el('button', 'auth-btn ghost', '✏️ ' + T('كنيتي'));
-    nicknameBtn.type = 'button'; nicknameBtn.style.padding = '7px 11px'; nicknameBtn.style.fontSize = '.8rem';
-    nicknameBtn.addEventListener('click', () => changeChatGroupNickname(meta.group));
-    headActions.append(nicknameBtn);
-
-    const isCreator = meta.group.source === 'cloud'
-      ? String(meta.group.createdBy || '') === String(myId())
-      : String(meta.group.createdBy || meta.group.ownerId || '') === String(myId());
-    if (isCreator) {
-      const settingsBtn = el('button', 'auth-btn ghost', '⚙️ ' + T('إعدادات الغروب'));
-      settingsBtn.type = 'button'; settingsBtn.style.padding = '7px 11px'; settingsBtn.style.fontSize = '.8rem';
-      settingsBtn.addEventListener('click', () => manageChatGroup(meta.group));
-      headActions.append(settingsBtn);
-    } else {
-      const leaveBtn = el('button', 'auth-btn ghost', '🚪 ' + T('مغادرة'));
-      leaveBtn.type = 'button'; leaveBtn.style.padding = '7px 11px'; leaveBtn.style.fontSize = '.8rem';
-      leaveBtn.addEventListener('click', () => leaveChatGroup(meta.group));
-      headActions.append(leaveBtn);
-    }
+    addMemBtn.addEventListener('click', () => addMemberToGroup(meta.group));
+    const settingsBtn = el('button', 'chats-tool-btn', '⚙️');
+    settingsBtn.type = 'button';
+    settingsBtn.title = T('إعدادات الغروب');
+    settingsBtn.setAttribute('aria-label', T('إعدادات الغروب'));
+    settingsBtn.style.width = '34px'; settingsBtn.style.height = '34px'; settingsBtn.style.fontSize = '.95rem';
+    settingsBtn.addEventListener('click', () => openGroupSettings(meta.group));
+    headActions.append(addMemBtn, settingsBtn);
   }
   const clearBtn = el('button', 'chats-tool-btn', '🧹');
   clearBtn.type = 'button'; clearBtn.title = T('مسح المحادثة'); clearBtn.setAttribute('aria-label', T('مسح المحادثة'));
@@ -2238,10 +2265,11 @@ function renderMainPane() {
       mediaUrl = await uploadMedia(media.file, media.type);
     }
 
+    const senderDisplay = meta.kind === 'group' ? (getMyGroupNickname(meta.group) || myName()) : myName();
     const msg = {
       id: 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
       senderId: myId(),
-      senderName: myName(),
+      senderName: senderDisplay,
       text,
       mediaType,
       mediaUrl,
@@ -2267,7 +2295,7 @@ function renderMainPane() {
         await sb().from('chat_messages').insert({
           room_key: meta.key,
           sender_id: myId(),
-          sender_name: myName(),
+          sender_name: senderDisplay,
           body: text,
           media_type: mediaType,
           media_url: mediaUrl
@@ -2453,6 +2481,408 @@ function renderMessages() {
   });
   msgsEl.addEventListener('click', () => msgsEl.querySelectorAll('.msg-react-pop').forEach(p => { p.hidden = true; }));
   msgsEl.scrollTop = msgsEl.scrollHeight;
+}
+
+async function addMemberToGroup(g) {
+  if (!g) return;
+  const existing = new Set((g.members || []).map(m => String(m.id)));
+  const candidates = state.friends.filter(f => !existing.has(String(f.uid || f.id)));
+  if (!candidates.length) { toast(T('لا يوجد أعضاء متاحون للإضافة.')); return; }
+  const next = candidates[0];
+  const newMem = { id: next.uid || next.id, name: next.name, avatar: next.avatar || '', nickname: '', isAdmin: false };
+  if (g.source === 'cloud' && next.source === 'cloud' && (await detectCloudChats())) {
+    try {
+      const ins = await sb().from('chat_group_members').insert({ group_id: g.id, user_id: next.uid });
+      if (ins.error) { toast(T('فشل تنفيذ العملية، حاول مرة أخرى.')); return; }
+    } catch (e) { toast(T('فشل تنفيذ العملية، حاول مرة أخرى.')); return; }
+  }
+  g.members = [...(g.members || []), newMem];
+  g.memberCount = g.members.length;
+  if (g.source === 'local') saveLocalGroup(g);
+  toast(T('تمت إضافة العضو ✓') + ' (' + next.name + ')');
+  renderMainPane();
+  renderSidebarList();
+}
+
+async function openGroupSettings(g) {
+  if (!mainPane || !g) return;
+  await loadGroupMembers(g);
+
+  // Remove any existing overlay first
+  const prev = mainPane.querySelector('.grp-settings-overlay');
+  if (prev) prev.remove();
+
+  const admin = isGroupAdmin(g);
+  const overlay = el('div', 'grp-settings-overlay');
+  const panel = el('div', 'grp-settings-panel');
+
+  const closeOverlay = () => overlay.remove();
+  overlay.addEventListener('click', e => { if (e.target === overlay) closeOverlay(); });
+
+  /* Header */
+  const head = el('div', 'grp-settings-head');
+  head.append(el('h3', '', '⚙️ ' + T('إعدادات الغروب')));
+  const closeBtn = el('button', 'auth-btn ghost', '×');
+  closeBtn.type = 'button';
+  closeBtn.setAttribute('aria-label', T('إغلاق'));
+  closeBtn.style.padding = '4px 11px';
+  closeBtn.addEventListener('click', closeOverlay);
+  head.append(closeBtn);
+
+  /* Body */
+  const body = el('div', 'grp-settings-body');
+
+  /* Hero card */
+  const hero = el('div', 'grp-settings-hero');
+  const heroAvatarWrap = el('div');
+  heroAvatarWrap.append(makeGroupAvatar(g, 72));
+  const heroName = el('strong', '', g.name);
+  const pills = el('div', 'grp-settings-pills');
+  pills.append(el('span', 'grp-pill', '👥 ' + T('عدد الأعضاء') + ': ' + groupMemberCount(g)));
+  if (admin) {
+    pills.append(el('span', 'grp-pill admin', '👑 ' + T('أنت المسؤول')));
+  } else {
+    pills.append(el('span', 'grp-pill', '👤 ' + T('عضو')));
+  }
+  hero.append(heroAvatarWrap, heroName, pills);
+  body.append(hero);
+
+  /* Admin-only: Rename & Picture */
+  if (admin) {
+    const renameSec = el('div', 'grp-settings-section');
+    renameSec.append(el('h4', '', '✏️ ' + T('تغيير اسم الغروب')));
+    const rRow = el('form', 'grp-settings-row');
+    const nameIn = el('input');
+    nameIn.type = 'text';
+    nameIn.maxLength = 40;
+    nameIn.value = g.name;
+    nameIn.placeholder = T('اسم الغروب...');
+    const saveNameBtn = el('button', 'auth-btn', T('حفظ'));
+    saveNameBtn.type = 'submit';
+    rRow.append(nameIn, saveNameBtn);
+    rRow.addEventListener('submit', async e => {
+      e.preventDefault();
+      const nn = nameIn.value.trim().replace(/\s+/g, ' ');
+      if (!nn) { toast(T('أدخل اسم الغروب أولاً.')); return; }
+      saveNameBtn.disabled = true;
+      if (g.source === 'cloud' && (await detectCloudChats())) {
+        try {
+          let ok = false;
+          const rpc = await sb().rpc('update_chat_group', { p_group_id: g.id, p_name: nn });
+          if (!rpc.error) ok = true;
+          else {
+            const up = await sb().from('chat_groups').update({ name: nn }).eq('id', g.id);
+            if (!up.error) ok = true;
+          }
+          if (!ok) { saveNameBtn.disabled = false; toast(T('فشل تنفيذ العملية، حاول مرة أخرى.')); return; }
+        } catch (err) { saveNameBtn.disabled = false; toast(T('فشل تنفيذ العملية، حاول مرة أخرى.')); return; }
+      }
+      g.name = nn;
+      if (g.source === 'local') saveLocalGroup(g);
+      heroName.textContent = nn;
+      saveNameBtn.disabled = false;
+      toast(T('تم تحديث اسم الغروب ✓'));
+      renderSidebarList();
+      const hStrong = mainPane.querySelector('.chats-main-head .chats-peer strong');
+      if (hStrong) hStrong.textContent = nn;
+    });
+    renameSec.append(rRow);
+    body.append(renameSec);
+
+    const picSec = el('div', 'grp-settings-section');
+    picSec.append(el('h4', '', '🖼️ ' + T('تغيير صورة الغروب')));
+    const iconPicker = el('div', 'grp-icon-picker');
+    const syncHeroAv = () => {
+      heroAvatarWrap.textContent = '';
+      heroAvatarWrap.append(makeGroupAvatar(g, 72));
+      renderSidebarList();
+      const headAv = mainPane.querySelector('.chats-main-head .grp-avatar');
+      if (headAv) {
+        const fresh = makeGroupAvatar(g, 40);
+        fresh.style.cursor = 'pointer';
+        fresh.addEventListener('click', () => openGroupSettings(g));
+        headAv.replaceWith(fresh);
+      }
+    };
+    GROUP_ICONS.forEach(ic => {
+      const ib = el('button', 'grp-icon-opt' + (!g.imageUrl && g.icon === ic ? ' active' : ''), ic);
+      ib.type = 'button';
+      ib.addEventListener('click', async () => {
+        if (g.source === 'cloud' && (await detectCloudChats())) {
+          try {
+            const rpc = await sb().rpc('update_chat_group', { p_group_id: g.id, p_icon: ic, p_clear_image: true });
+            if (rpc.error) {
+              const up = await sb().from('chat_groups').update({ icon: ic, image_url: null }).eq('id', g.id);
+              if (up.error) await sb().from('chat_groups').update({ icon: ic }).eq('id', g.id);
+            }
+          } catch (err) {}
+        }
+        g.icon = ic;
+        g.imageUrl = '';
+        if (g.source === 'local') saveLocalGroup(g);
+        iconPicker.querySelectorAll('.grp-icon-opt').forEach(x => x.classList.toggle('active', x === ib));
+        remImgBtn.hidden = true;
+        syncHeroAv();
+        toast(T('تم تحديث أيقونة الغروب ✓'));
+      });
+      iconPicker.append(ib);
+    });
+
+    const picFile = el('input');
+    picFile.type = 'file';
+    picFile.accept = 'image/*';
+    picFile.hidden = true;
+
+    const picActions = el('div', 'grp-pic-actions');
+    const upImgBtn = el('button', 'auth-btn ghost', '📷 ' + T('رفع صورة'));
+    upImgBtn.type = 'button';
+    upImgBtn.addEventListener('click', () => picFile.click());
+
+    const remImgBtn = el('button', 'auth-btn ghost', '× ' + T('إزالة الصورة'));
+    remImgBtn.type = 'button';
+    remImgBtn.hidden = !g.imageUrl;
+    remImgBtn.addEventListener('click', async () => {
+      if (g.source === 'cloud' && (await detectCloudChats())) {
+        try {
+          const rpc = await sb().rpc('update_chat_group', { p_group_id: g.id, p_clear_image: true });
+          if (rpc.error) await sb().from('chat_groups').update({ image_url: null }).eq('id', g.id);
+        } catch (err) {}
+      }
+      g.imageUrl = '';
+      if (g.source === 'local') saveLocalGroup(g);
+      remImgBtn.hidden = true;
+      iconPicker.querySelectorAll('.grp-icon-opt').forEach(x => x.classList.toggle('active', x.textContent === g.icon));
+      syncHeroAv();
+      toast(T('تمت إزالة الصورة ✓'));
+    });
+
+    picFile.addEventListener('change', async () => {
+      const file = picFile.files && picFile.files[0];
+      picFile.value = '';
+      if (!file) return;
+      upImgBtn.disabled = true;
+      try {
+        const url = await uploadMedia(file, 'image');
+        if (g.source === 'cloud' && (await detectCloudChats())) {
+          const rpc = await sb().rpc('update_chat_group', { p_group_id: g.id, p_image_url: url });
+          if (rpc.error) {
+            await sb().from('chat_groups').update({ image_url: url }).eq('id', g.id);
+          }
+        }
+        g.imageUrl = url;
+        if (g.source === 'local') saveLocalGroup(g);
+        remImgBtn.hidden = false;
+        iconPicker.querySelectorAll('.grp-icon-opt').forEach(x => x.classList.remove('active'));
+        syncHeroAv();
+        toast(T('تم تحديث صورة الغروب ✓'));
+      } catch (err) {
+        toast(T('فشل تنفيذ العملية، حاول مرة أخرى.'));
+      }
+      upImgBtn.disabled = false;
+    });
+
+    picActions.append(upImgBtn, remImgBtn, picFile);
+    picSec.append(iconPicker, picActions);
+    body.append(picSec);
+  }
+
+  /* Both Admin & Regular Member: Change own nickname in group */
+  const nickSec = el('div', 'grp-settings-section');
+  nickSec.append(el('h4', '', '🏷️ ' + T('كنيتك في الغروب')));
+  const nForm = el('form', 'grp-settings-row');
+  const nickIn = el('input');
+  nickIn.type = 'text';
+  nickIn.maxLength = 25;
+  nickIn.value = getMyGroupNickname(g);
+  nickIn.placeholder = T('اكتب كنية جديدة...');
+  const saveNickBtn = el('button', 'auth-btn', T('حفظ'));
+  saveNickBtn.type = 'submit';
+  nForm.append(nickIn, saveNickBtn);
+
+  const clearNickBtn = el('button', 'auth-btn ghost', T('مسح الكنية'));
+  clearNickBtn.type = 'button';
+  clearNickBtn.style.justifySelf = 'start';
+  clearNickBtn.style.padding = '5px 10px';
+  clearNickBtn.style.fontSize = '.76rem';
+  clearNickBtn.hidden = !getMyGroupNickname(g);
+
+  const applyNickname = async newNick => {
+    const clean = newNick.trim().slice(0, 25);
+    saveNickBtn.disabled = true;
+    clearNickBtn.disabled = true;
+    if (g.source === 'cloud' && (await detectCloudChats())) {
+      try {
+        const rpc = await sb().rpc('set_chat_group_nickname', { p_group_id: g.id, p_nickname: clean });
+        if (rpc.error) {
+          const up = await sb().from('chat_group_members').update({ nickname: clean }).eq('group_id', g.id).eq('user_id', myId());
+          if (up.error) {
+            saveNickBtn.disabled = false; clearNickBtn.disabled = false;
+            toast(T('فشل تنفيذ العملية، حاول مرة أخرى.'));
+            return;
+          }
+        }
+      } catch (err) {
+        saveNickBtn.disabled = false; clearNickBtn.disabled = false;
+        toast(T('فشل تنفيذ العملية، حاول مرة أخرى.'));
+        return;
+      }
+    }
+    const meStr = String(myId());
+    if (!Array.isArray(g.members)) g.members = [];
+    const found = g.members.find(m => String(m.id) === meStr);
+    if (found) found.nickname = clean;
+    else g.members.push({ id: myId(), name: myName(), nickname: clean, isAdmin: admin });
+    if (g.source === 'local') saveLocalGroup(g);
+    saveNickBtn.disabled = false;
+    clearNickBtn.disabled = false;
+    toast(clean ? T('تم تحديث كنيتك ✓') : T('تم مسح الكنية ✓'));
+    renderSidebarList();
+    const peerSub = mainPane.querySelector('.chats-main-head .chats-peer span');
+    if (peerSub) {
+      const names = (g.members || []).map(m => memberDisplayName(m)).join('، ');
+      peerSub.textContent = groupMemberCount(g) + ' ' + T('أعضاء') + (names ? ' · ' + names : '');
+    }
+    openGroupSettings(g);
+  };
+
+  nForm.addEventListener('submit', e => { e.preventDefault(); applyNickname(nickIn.value); });
+  clearNickBtn.addEventListener('click', () => applyNickname(''));
+  nickSec.append(nForm, clearNickBtn);
+  body.append(nickSec);
+
+  /* Both Admin & Regular Member: View members & count */
+  const memSec = el('div', 'grp-settings-section');
+  const memHead = el('div', 'grp-settings-sec-head');
+  memHead.append(el('h4', '', '👥 ' + T('أعضاء الغروب') + ' (' + groupMemberCount(g) + ')'));
+  if (admin) {
+    const quickAdd = el('button', 'auth-btn ghost', '➕ ' + T('إضافة عضو'));
+    quickAdd.type = 'button';
+    quickAdd.style.padding = '5px 10px';
+    quickAdd.style.fontSize = '.76rem';
+    quickAdd.addEventListener('click', async () => {
+      await addMemberToGroup(g);
+      openGroupSettings(g);
+    });
+    memHead.append(quickAdd);
+  }
+  memSec.append(memHead);
+
+  const mList = el('ul', 'grp-members-list');
+  const members = Array.isArray(g.members) ? g.members : [];
+  if (!members.length) {
+    mList.append(el('li', 'muted small', T('لا يوجد أعضاء مسجلون بعد.')));
+  } else {
+    const meStr = String(myId());
+    members.forEach(m => {
+      const li = el('li', 'grp-member-row');
+      const disp = memberDisplayName(m);
+      if (window.DOEY_AVATAR) {
+        li.append(window.DOEY_AVATAR({ avatar_url: m.avatar || '' }, disp, 36));
+      } else {
+        const av = el('span', 'avatar', disp.slice(0, 1).toUpperCase());
+        av.style.width = '36px'; av.style.height = '36px';
+        li.append(av);
+      }
+      const info = el('div', 'grp-member-info');
+      info.append(el('div', 'grp-member-name', disp));
+      if (m.nickname && m.nickname.trim() && m.name && m.nickname.trim() !== m.name) {
+        info.append(el('div', 'grp-member-sub', T('الاسم الأصلي') + ': ' + m.name));
+      }
+      li.append(info);
+
+      const badges = el('div', 'grp-member-badges');
+      const mIsAdmin = m.isAdmin || (g.createdBy && String(m.id) === String(g.createdBy));
+      if (mIsAdmin) badges.append(el('span', 'grp-role-badge admin', '👑 ' + T('مسؤول')));
+      if (String(m.id) === meStr) badges.append(el('span', 'grp-role-badge you', T('أنت')));
+      if (badges.childNodes.length) li.append(badges);
+
+      mList.append(li);
+    });
+  }
+  memSec.append(mList);
+  body.append(memSec);
+
+  /* Danger zone: Admin Delete OR Regular Member Leave */
+  const dangerSec = el('div', 'grp-settings-section grp-danger-zone');
+  dangerSec.append(el('h4', '', '⚠️ ' + T('منطقة الخطر')));
+  const actionBtn = el('button', 'auth-btn ghost grp-danger-btn', admin ? ('🗑️ ' + T('حذف الغروب')) : ('🚪 ' + T('الخروج من الغروب')));
+  actionBtn.type = 'button';
+
+  const confirmBox = el('div', 'grp-confirm-box');
+  confirmBox.hidden = true;
+  confirmBox.append(el('p', '', admin ? T('هل أنت متأكد من حذف الغروب وجميع رسائله؟') : T('هل أنت متأكد من الخروج من هذا الغروب؟')));
+  const cActs = el('div', 'grp-confirm-actions');
+  const yesBtn = el('button', 'auth-btn grp-confirm-yes', admin ? T('تأكيد الحذف') : T('تأكيد الخروج'));
+  yesBtn.type = 'button';
+  const noBtn = el('button', 'auth-btn ghost', T('إلغاء'));
+  noBtn.type = 'button';
+  cActs.append(yesBtn, noBtn);
+  confirmBox.append(cActs);
+
+  actionBtn.addEventListener('click', () => {
+    actionBtn.hidden = true;
+    confirmBox.hidden = false;
+  });
+  noBtn.addEventListener('click', () => {
+    confirmBox.hidden = true;
+    actionBtn.hidden = false;
+  });
+  yesBtn.addEventListener('click', async () => {
+    yesBtn.disabled = true;
+    noBtn.disabled = true;
+    const key = grpKey(g.id);
+    if (admin) {
+      if (g.source === 'cloud' && (await detectCloudChats())) {
+        try {
+          const rpc = await sb().rpc('delete_chat_group', { p_group_id: g.id });
+          if (rpc.error) {
+            await sb().from('chat_messages').delete().eq('room_key', key);
+            const del = await sb().from('chat_groups').delete().eq('id', g.id);
+            if (del.error) { yesBtn.disabled = false; noBtn.disabled = false; toast(T('فشل تنفيذ العملية، حاول مرة أخرى.')); return; }
+          }
+        } catch (err) { yesBtn.disabled = false; noBtn.disabled = false; toast(T('فشل تنفيذ العملية، حاول مرة أخرى.')); return; }
+      }
+      removeLocalGroup(g.id);
+      delete state.messages[key];
+      const allMsgs = localStore.getJson(K_MSGS, {});
+      delete allMsgs[key];
+      localStore.setJson(K_MSGS, allMsgs);
+      state.groups = state.groups.filter(x => String(x.id) !== String(g.id));
+      state.activeKey = null;
+      state.mobileView = 'list';
+      if (shell) shell.dataset.view = 'list';
+      closeOverlay();
+      toast(T('تم حذف الغروب ✓'));
+      renderSidebarList();
+      renderMainPane();
+    } else {
+      if (g.source === 'cloud' && (await detectCloudChats())) {
+        try {
+          const rpc = await sb().rpc('leave_chat_group', { p_group_id: g.id });
+          if (rpc.error) {
+            const del = await sb().from('chat_group_members').delete().eq('group_id', g.id).eq('user_id', myId());
+            if (del.error) { yesBtn.disabled = false; noBtn.disabled = false; toast(T('فشل تنفيذ العملية، حاول مرة أخرى.')); return; }
+          }
+        } catch (err) { yesBtn.disabled = false; noBtn.disabled = false; toast(T('فشل تنفيذ العملية، حاول مرة أخرى.')); return; }
+      }
+      removeLocalGroup(g.id);
+      state.groups = state.groups.filter(x => String(x.id) !== String(g.id));
+      state.activeKey = null;
+      state.mobileView = 'list';
+      if (shell) shell.dataset.view = 'list';
+      closeOverlay();
+      toast(T('تم الخروج من الغروب ✓'));
+      renderSidebarList();
+      renderMainPane();
+    }
+  });
+
+  dangerSec.append(actionBtn, confirmBox);
+  body.append(dangerSec);
+
+  panel.append(head, body);
+  overlay.append(panel);
+  mainPane.append(overlay);
 }
 
 async function openChatsModal() {
