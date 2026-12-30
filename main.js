@@ -1222,7 +1222,9 @@ const CHAT_I18N = {
   'منطقة الخطر': ['Danger zone', 'Zona de peligro'],
   'لا يوجد أعضاء مسجلون بعد.': ['No members listed yet.', 'Aún no hay miembros.'],
   'تمت إزالة الصورة ✓': ['Image removed ✓', 'Imagen quitada ✓'],
-  'صانع الغروب': ['Group creator', 'Creador del grupo']
+  'صانع الغروب': ['Group creator', 'Creador del grupo'],
+  'الإعدادات': ['Settings', 'Ajustes'],
+  'سيظهر اسمك داخل الغروب:': ['Your name will appear as:', 'Tu nombre aparecerá como:']
 };
 const origT = window.T;
 window.T = s => {
@@ -2135,16 +2137,27 @@ function renderMainPane() {
 
   const headActions = el('div', 'chats-main-actions');
   if (meta.kind === 'group') {
-    const addMemBtn = el('button', 'auth-btn ghost', '➕ ' + T('إضافة عضو'));
-    addMemBtn.type = 'button'; addMemBtn.style.padding = '7px 11px'; addMemBtn.style.fontSize = '.8rem';
+    const cntBtn = el('button', 'grp-head-count-btn', '👥 ' + groupMemberCount(meta.group));
+    cntBtn.type = 'button';
+    cntBtn.title = T('أعضاء الغروب');
+    cntBtn.setAttribute('aria-label', T('أعضاء الغروب'));
+    cntBtn.addEventListener('click', () => openGroupSettings(meta.group, 'members'));
+
+    const addMemBtn = el('button', 'chats-tool-btn', '➕');
+    addMemBtn.type = 'button';
+    addMemBtn.title = T('إضافة عضو');
+    addMemBtn.setAttribute('aria-label', T('إضافة عضو'));
+    addMemBtn.style.width = '34px'; addMemBtn.style.height = '34px'; addMemBtn.style.fontSize = '.9rem';
     addMemBtn.addEventListener('click', () => addMemberToGroup(meta.group));
+
     const settingsBtn = el('button', 'chats-tool-btn', '⚙️');
     settingsBtn.type = 'button';
     settingsBtn.title = T('إعدادات الغروب');
     settingsBtn.setAttribute('aria-label', T('إعدادات الغروب'));
     settingsBtn.style.width = '34px'; settingsBtn.style.height = '34px'; settingsBtn.style.fontSize = '.95rem';
-    settingsBtn.addEventListener('click', () => openGroupSettings(meta.group));
-    headActions.append(addMemBtn, settingsBtn);
+    settingsBtn.addEventListener('click', () => openGroupSettings(meta.group, 'settings'));
+
+    headActions.append(cntBtn, addMemBtn, settingsBtn);
   }
   const clearBtn = el('button', 'chats-tool-btn', '🧹');
   clearBtn.type = 'button'; clearBtn.title = T('مسح المحادثة'); clearBtn.setAttribute('aria-label', T('مسح المحادثة'));
@@ -2504,7 +2517,7 @@ async function addMemberToGroup(g) {
   renderSidebarList();
 }
 
-async function openGroupSettings(g) {
+async function openGroupSettings(g, initialTab = 'settings') {
   if (!mainPane || !g) return;
   await loadGroupMembers(g);
 
@@ -2529,8 +2542,28 @@ async function openGroupSettings(g) {
   closeBtn.addEventListener('click', closeOverlay);
   head.append(closeBtn);
 
+  /* Tabs: Settings / Members */
+  let activeTab = initialTab === 'members' ? 'members' : 'settings';
+  const tabsBar = el('div', 'grp-settings-tabs');
+  const tabSettingsBtn = el('button', 'grp-settings-tab' + (activeTab === 'settings' ? ' active' : ''), '⚙️ ' + T('الإعدادات'));
+  tabSettingsBtn.type = 'button';
+  const tabMembersBtn = el('button', 'grp-settings-tab' + (activeTab === 'members' ? ' active' : ''), '👥 ' + T('أعضاء الغروب') + ' (' + groupMemberCount(g) + ')');
+  tabMembersBtn.type = 'button';
+  tabsBar.append(tabSettingsBtn, tabMembersBtn);
+
   /* Body */
   const body = el('div', 'grp-settings-body');
+  const settingsPane = el('div', ''); settingsPane.style.display = 'grid'; settingsPane.style.gap = '14px';
+  const membersPane = el('div', ''); membersPane.style.display = 'grid'; membersPane.style.gap = '14px';
+  const applyTab = t => {
+    activeTab = t;
+    tabSettingsBtn.classList.toggle('active', t === 'settings');
+    tabMembersBtn.classList.toggle('active', t === 'members');
+    settingsPane.hidden = t !== 'settings';
+    membersPane.hidden = t !== 'members';
+  };
+  tabSettingsBtn.addEventListener('click', () => applyTab('settings'));
+  tabMembersBtn.addEventListener('click', () => applyTab('members'));
 
   /* Hero card */
   const hero = el('div', 'grp-settings-hero');
@@ -2545,7 +2578,7 @@ async function openGroupSettings(g) {
     pills.append(el('span', 'grp-pill', '👤 ' + T('عضو')));
   }
   hero.append(heroAvatarWrap, heroName, pills);
-  body.append(hero);
+  settingsPane.append(hero);
 
   /* Admin-only: Rename & Picture */
   if (admin) {
@@ -2587,7 +2620,7 @@ async function openGroupSettings(g) {
       if (hStrong) hStrong.textContent = nn;
     });
     renameSec.append(rRow);
-    body.append(renameSec);
+    settingsPane.append(renameSec);
 
     const picSec = el('div', 'grp-settings-section');
     picSec.append(el('h4', '', '🖼️ ' + T('تغيير صورة الغروب')));
@@ -2683,7 +2716,7 @@ async function openGroupSettings(g) {
 
     picActions.append(upImgBtn, remImgBtn, picFile);
     picSec.append(iconPicker, picActions);
-    body.append(picSec);
+    settingsPane.append(picSec);
   }
 
   /* Both Admin & Regular Member: Change own nickname in group */
@@ -2747,8 +2780,17 @@ async function openGroupSettings(g) {
 
   nForm.addEventListener('submit', e => { e.preventDefault(); applyNickname(nickIn.value); });
   clearNickBtn.addEventListener('click', () => applyNickname(''));
-  nickSec.append(nForm, clearNickBtn);
-  body.append(nickSec);
+  const nickPrev = el('div', 'grp-nick-preview');
+  const nickPrevLbl = el('span', '', T('سيظهر اسمك داخل الغروب:') + ' ');
+  const nickPrevVal = el('strong', '', getMyGroupNickname(g) || myName());
+  nickPrev.append(nickPrevLbl, nickPrevVal);
+  nickIn.addEventListener('input', () => {
+    const v = nickIn.value.trim();
+    nickPrevVal.textContent = v || myName();
+  });
+
+  nickSec.append(nForm, nickPrev, clearNickBtn);
+  settingsPane.append(nickSec);
 
   /* Both Admin & Regular Member: View members & count */
   const memSec = el('div', 'grp-settings-section');
@@ -2761,7 +2803,7 @@ async function openGroupSettings(g) {
     quickAdd.style.fontSize = '.76rem';
     quickAdd.addEventListener('click', async () => {
       await addMemberToGroup(g);
-      openGroupSettings(g);
+      openGroupSettings(g, 'members');
     });
     memHead.append(quickAdd);
   }
@@ -2800,7 +2842,7 @@ async function openGroupSettings(g) {
     });
   }
   memSec.append(mList);
-  body.append(memSec);
+  membersPane.append(memSec);
 
   /* Danger zone: Admin Delete OR Regular Member Leave */
   const dangerSec = el('div', 'grp-settings-section grp-danger-zone');
@@ -2878,9 +2920,11 @@ async function openGroupSettings(g) {
   });
 
   dangerSec.append(actionBtn, confirmBox);
-  body.append(dangerSec);
+  settingsPane.append(dangerSec);
 
-  panel.append(head, body);
+  body.append(settingsPane, membersPane);
+  applyTab(activeTab);
+  panel.append(head, tabsBar, body);
   overlay.append(panel);
   mainPane.append(overlay);
 }

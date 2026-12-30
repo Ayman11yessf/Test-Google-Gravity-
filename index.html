@@ -477,7 +477,7 @@ button.c-who { cursor:pointer; } button.c-who:hover strong { text-decoration:und
 .chats-back { display:none; }
 .chats-peer { flex:1; min-width:0; }
 .chats-peer strong { display:block; font-size:1rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.chats-peer span { display:block; font-size:.78rem; color:var(--muted); }
+.chats-peer span { display:block; font-size:.78rem; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .chats-msgs { flex:1; overflow:auto; padding:16px; display:flex; flex-direction:column; gap:10px; min-height:0; }
 .chats-empty-pane { margin:auto; text-align:center; padding:28px 20px; max-width:380px; display:grid; gap:12px; justify-items:center; }
 .chats-empty-ico { font-size:3rem; line-height:1; }
@@ -623,6 +623,17 @@ button.c-who { cursor:pointer; } button.c-who:hover strong { text-decoration:und
 .grp-confirm-actions { display:flex; gap:8px; }
 .grp-confirm-actions .auth-btn { flex:1; padding:7px 10px; font-size:.8rem; }
 .grp-confirm-yes { background:linear-gradient(135deg,#d93654,#ff546c) !important; border:0 !important; color:#fff !important; }
+.grp-head-count-btn { height:34px; padding:0 10px; border-radius:11px; border:1px solid #49d7ff44; background:#168cff1f; color:#cfe9ff; font:inherit; font-size:.8rem; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:5px; flex:none; transition:background .15s,border-color .15s,transform .12s; }
+.grp-head-count-btn:hover { background:#168cff38; border-color:#49d7ff88; color:#fff; transform:translateY(-1px); }
+.grp-nick-preview { display:flex; align-items:center; gap:8px; padding:8px 10px; border-radius:10px; background:#071732bb; border:1px dashed #49d7ff44; font-size:.82rem; color:#cfe6ff; }
+.grp-nick-preview strong { color:#fff; }
+.grp-settings-tabs { display:grid; grid-template-columns:repeat(2,1fr); gap:6px; padding:10px 16px 0; }
+.grp-settings-tab { font:inherit; font-size:.82rem; font-weight:800; padding:8px 10px; border-radius:11px; border:1px solid #78bfff28; background:#081c3dcc; color:#9ec0e8; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:6px; transition:background .15s,border-color .15s,color .15s; }
+.grp-settings-tab.active { background:linear-gradient(135deg,#168cff38,#27c5f226); border-color:#49d7ff77; color:#fff; }
+@media(max-width:600px) {
+  .chats-main-head { padding:10px 12px; gap:8px; }
+  .chats-main-actions .hide-sm { display:none; }
+}
 </style>
 </head>
 <body>
