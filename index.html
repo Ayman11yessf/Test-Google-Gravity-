@@ -634,6 +634,528 @@ button.c-who { cursor:pointer; } button.c-who:hover strong { text-decoration:und
   .chats-main-head { padding:10px 12px; gap:8px; }
   .chats-main-actions .hide-sm { display:none; }
 }
+
+/* ============================================================
+   DOEY v36 — Premium UI, Menus, Lists & Motion Polish Layer
+   ============================================================ */
+:root {
+  --glass-bg: rgba(9, 28, 60, 0.72);
+  --glass-bg-strong: rgba(6, 20, 44, 0.9);
+  --glass-border: rgba(120, 191, 255, 0.22);
+  --glass-border-hi: rgba(73, 215, 255, 0.55);
+  --glow-blue: rgba(22, 140, 255, 0.35);
+  --glow-cyan: rgba(73, 215, 255, 0.28);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Custom Sleek Scrollbars */
+* { scrollbar-width: thin; scrollbar-color: rgba(73, 215, 255, 0.32) rgba(4, 15, 36, 0.4); }
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: rgba(4, 15, 36, 0.45); border-radius: 99px; }
+::-webkit-scrollbar-thumb { background: linear-gradient(180deg, rgba(22,140,255,.55), rgba(73,215,255,.45)); border-radius: 99px; border: 1px solid rgba(4,15,36,.5); }
+::-webkit-scrollbar-thumb:hover { background: linear-gradient(180deg, rgba(22,140,255,.8), rgba(73,215,255,.75)); }
+
+/* Better Keyboard Focus Rings */
+:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+button:active:not(:disabled), a.btn:active, .action:active, .play-btn:active { transform: scale(0.97) !important; }
+
+/* Upgraded Sticky Glass Header & Nav Pills */
+header {
+  background: rgba(5, 18, 42, 0.78) !important;
+  backdrop-filter: blur(18px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(140%) !important;
+  border-bottom: 1px solid rgba(120, 191, 255, 0.18) !important;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.35), inset 0 -1px 0 rgba(255, 255, 255, 0.04) !important;
+}
+.brand-mark {
+  transition: transform 0.25s var(--ease-out), box-shadow 0.25s var(--ease-out);
+}
+.brand:hover .brand-mark {
+  transform: rotate(-4deg) scale(1.06);
+  box-shadow: 0 10px 30px rgba(73, 215, 255, 0.48);
+}
+header nav {
+  background: rgba(8, 25, 54, 0.62);
+  border: 1px solid rgba(120, 191, 255, 0.14);
+  border-radius: 14px;
+  padding: 4px !important;
+  gap: 3px !important;
+}
+header nav a {
+  border-radius: 10px !important;
+  font-weight: 700;
+  color: #b7d2f2 !important;
+  border: 1px solid transparent;
+  transition: background 0.2s var(--ease-out), color 0.2s, border-color 0.2s, box-shadow 0.2s !important;
+}
+header nav a:hover {
+  background: rgba(22, 140, 255, 0.16) !important;
+  border-color: rgba(120, 191, 255, 0.22);
+  color: #fff !important;
+}
+header nav a[aria-current="true"] {
+  background: linear-gradient(135deg, rgba(22, 140, 255, 0.38), rgba(73, 215, 255, 0.22)) !important;
+  border-color: rgba(73, 215, 255, 0.5) !important;
+  color: #fff !important;
+  box-shadow: 0 4px 16px rgba(22, 140, 255, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
+}
+
+/* Segmented Language Switcher */
+.lang {
+  background: rgba(4, 15, 36, 0.72) !important;
+  border: 1px solid rgba(120, 191, 255, 0.22) !important;
+  border-radius: 12px !important;
+  padding: 3px !important;
+  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+.lang button {
+  border-radius: 9px !important;
+  font-weight: 800;
+  transition: background 0.18s var(--ease-out), color 0.18s, box-shadow 0.18s !important;
+}
+.lang button[aria-pressed="true"] {
+  background: linear-gradient(135deg, #168cff, #2bc8f5) !important;
+  color: #fff !important;
+  box-shadow: 0 4px 12px rgba(22, 140, 255, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
+}
+
+/* Upgraded Section Headings & Cards */
+.section-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  letter-spacing: 0.2px;
+}
+.section-kicker::before {
+  content: "";
+  width: 18px;
+  height: 3px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--blue), var(--cyan));
+  box-shadow: 0 0 10px var(--cyan);
+}
+.card, .post, .vote-row, .comment {
+  border: 1px solid var(--glass-border) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 16px 40px rgba(0, 0, 0, 0.36) !important;
+  transition: transform 0.24s var(--ease-out), border-color 0.24s var(--ease-out), box-shadow 0.24s var(--ease-out) !important;
+}
+.card:hover, .post:hover {
+  transform: translateY(-4px);
+  border-color: var(--glass-border-hi) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 0 0 1px rgba(73, 215, 255, 0.2), 0 22px 52px rgba(22, 140, 255, 0.28) !important;
+}
+
+/* Upgraded Lists (Link Lists, Chapters, Votes) */
+.link-list li, .chapters li, .vote-row {
+  background: linear-gradient(145deg, rgba(16, 46, 92, 0.65), rgba(8, 24, 52, 0.82)) !important;
+  border: 1px solid rgba(120, 191, 255, 0.2) !important;
+  border-radius: 16px !important;
+  transition: transform 0.18s var(--ease-out), border-color 0.18s, background 0.18s, box-shadow 0.18s !important;
+}
+.link-list li:hover, .chapters li:hover, .vote-row:hover {
+  border-color: rgba(73, 215, 255, 0.48) !important;
+  background: linear-gradient(145deg, rgba(22, 60, 118, 0.78), rgba(10, 32, 68, 0.9)) !important;
+  box-shadow: 0 10px 26px rgba(10, 40, 90, 0.45) !important;
+  transform: translateY(-1px);
+}
+
+/* Upgraded Popovers & Menus */
+.pop, .emoji-pop, .msg-react-pop {
+  background: linear-gradient(165deg, rgba(10, 32, 68, 0.96), rgba(5, 16, 38, 0.98)) !important;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(120, 191, 255, 0.34) !important;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
+  animation: popIn 0.18s var(--ease-out);
+}
+@keyframes popIn {
+  from { opacity: 0; transform: translateY(6px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Dialog Entrance Animation */
+dialog[open] {
+  animation: dlgIn 0.22s var(--ease-out);
+}
+@keyframes dlgIn {
+  from { opacity: 0; transform: scale(0.96) translateY(10px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+dialog::backdrop {
+  backdrop-filter: blur(8px) !important;
+  -webkit-backdrop-filter: blur(8px) !important;
+}
+
+/* Upgraded Chats Dialog, Segmented Tabs & Sidebar List */
+.dlg.chats-dlg {
+  border: 1px solid rgba(120, 191, 255, 0.32) !important;
+  box-shadow: 0 36px 100px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
+  background: linear-gradient(165deg, #081e42, #041026) !important;
+}
+.chats-side {
+  background: linear-gradient(180deg, rgba(6, 22, 50, 0.96), rgba(4, 15, 36, 0.98)) !important;
+  border-inline-end: 1px solid rgba(120, 191, 255, 0.18) !important;
+}
+.chats-tabs {
+  margin: 8px 12px 4px !important;
+  padding: 4px !important;
+  border-radius: 13px !important;
+  background: rgba(3, 12, 29, 0.72) !important;
+  border: 1px solid rgba(120, 191, 255, 0.16) !important;
+  gap: 3px !important;
+}
+.chats-tab {
+  border-radius: 9px !important;
+  padding: 7px 6px !important;
+  color: #9ec0e8 !important;
+  transition: background 0.18s var(--ease-out), color 0.18s, box-shadow 0.18s !important;
+}
+.chats-tab:hover:not([aria-selected="true"]) {
+  color: #e6f2ff !important;
+  background: rgba(255, 255, 255, 0.05) !important;
+}
+.chats-tab[aria-selected="true"] {
+  background: linear-gradient(135deg, rgba(22, 140, 255, 0.42), rgba(73, 215, 255, 0.24)) !important;
+  border-color: rgba(73, 215, 255, 0.48) !important;
+  color: #fff !important;
+  box-shadow: 0 4px 12px rgba(22, 140, 255, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+}
+.chats-list {
+  padding: 6px 10px 14px !important;
+  gap: 5px !important;
+}
+.chat-row {
+  position: relative;
+  padding: 10px 11px !important;
+  border-radius: 14px !important;
+  border: 1px solid rgba(120, 191, 255, 0.08) !important;
+  background: rgba(10, 28, 58, 0.36) !important;
+  transition: background 0.18s var(--ease-out), border-color 0.18s, transform 0.18s var(--ease-out), box-shadow 0.18s !important;
+}
+.chat-row:hover {
+  background: rgba(22, 140, 255, 0.13) !important;
+  border-color: rgba(120, 191, 255, 0.28) !important;
+  transform: translateY(-1px);
+}
+.chat-row.active {
+  background: linear-gradient(135deg, rgba(22, 140, 255, 0.32), rgba(73, 215, 255, 0.15)) !important;
+  border-color: rgba(73, 215, 255, 0.5) !important;
+  box-shadow: 0 8px 22px rgba(22, 140, 255, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
+}
+.chat-row.active::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  top: 22%;
+  bottom: 22%;
+  width: 3px;
+  border-radius: 99px;
+  background: linear-gradient(180deg, #49d7ff, #168cff);
+  box-shadow: 0 0 10px #49d7ff;
+}
+.chat-unread {
+  background: linear-gradient(135deg, #168cff, #49d7ff) !important;
+  color: #fff !important;
+  font-weight: 900;
+  box-shadow: 0 0 12px rgba(73, 215, 255, 0.55);
+}
+
+/* Segmented Group Settings Tabs & Drawer Polish */
+.grp-settings-tabs {
+  margin: 12px 16px 0 !important;
+  padding: 4px !important;
+  border-radius: 13px !important;
+  background: rgba(3, 12, 29, 0.72) !important;
+  border: 1px solid rgba(120, 191, 255, 0.18) !important;
+  gap: 4px !important;
+}
+.grp-settings-tab {
+  border-radius: 9px !important;
+  border: 1px solid transparent !important;
+  background: transparent !important;
+}
+.grp-settings-tab.active {
+  background: linear-gradient(135deg, rgba(22, 140, 255, 0.42), rgba(73, 215, 255, 0.24)) !important;
+  border-color: rgba(73, 215, 255, 0.5) !important;
+  color: #fff !important;
+  box-shadow: 0 4px 12px rgba(22, 140, 255, 0.28) !important;
+}
+.grp-settings-panel {
+  animation: slidePanelIn 0.22s var(--ease-out);
+}
+@keyframes slidePanelIn {
+  from { opacity: 0; transform: translateX(18px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+html[dir="rtl"] .grp-settings-panel {
+  animation-name: slidePanelInRtl;
+}
+@keyframes slidePanelInRtl {
+  from { opacity: 0; transform: translateX(-18px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+.grp-member-row {
+  transition: border-color 0.16s, background 0.16s, transform 0.16s var(--ease-out);
+}
+.grp-member-row:hover {
+  border-color: rgba(73, 215, 255, 0.4) !important;
+  background: rgba(16, 44, 88, 0.7) !important;
+  transform: translateY(-1px);
+}
+
+/* Floating Scroll-to-Top Button */
+#scrollTopBtn {
+  position: fixed;
+  bottom: 22px;
+  inset-inline-end: 20px;
+  z-index: 40;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  border: 1px solid rgba(73, 215, 255, 0.45);
+  background: linear-gradient(135deg, rgba(16, 60, 128, 0.9), rgba(8, 30, 68, 0.92));
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: #fff;
+  font-size: 1.15rem;
+  font-weight: 900;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45), 0 0 18px rgba(22, 140, 255, 0.25);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(14px) scale(0.92);
+  transition: opacity 0.22s var(--ease-out), transform 0.22s var(--ease-out), border-color 0.18s;
+}
+#scrollTopBtn.show {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0) scale(1);
+}
+#scrollTopBtn:hover {
+  border-color: #49d7ff;
+  background: linear-gradient(135deg, #168cff, #27c5f2);
+}
+
+/* Accessibility: Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  dialog[open], .pop, .emoji-pop, .msg-react-pop, .grp-settings-panel { animation: none !important; }
+  #scrollTopBtn, .card, .chat-row, header nav a { transition: none !important; }
+}
+
+/* ============================================================
+   DOEY v37 — SVG Action Icons, Clear Chat UI, Full Emoji Picker & Video Player
+   ============================================================ */
+.chats-tool-btn.danger-ico:hover {
+  background: rgba(255, 61, 90, 0.22) !important;
+  border-color: rgba(255, 107, 127, 0.65) !important;
+  color: #ffb3be !important;
+}
+.chats-tool-btn.settings-ico:hover {
+  background: rgba(73, 215, 255, 0.22) !important;
+  border-color: rgba(73, 215, 255, 0.7) !important;
+  color: #fff !important;
+}
+.chats-tool-btn.settings-ico svg { transition: transform 0.35s var(--ease-out); }
+.chats-tool-btn.settings-ico:hover svg { transform: rotate(45deg); }
+
+/* Custom UI Confirmation Modal (replaces alert/confirm) */
+.chat-confirm-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  background: rgba(3, 12, 29, 0.78);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  animation: popIn 0.18s var(--ease-out);
+}
+.chat-confirm-card {
+  width: min(360px, 92%);
+  padding: 22px 20px 18px;
+  border-radius: 20px;
+  background: linear-gradient(165deg, #0b244c, #06142e);
+  border: 1px solid rgba(255, 107, 127, 0.38);
+  box-shadow: 0 26px 70px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 10px;
+}
+.chat-confirm-ico {
+  width: 50px;
+  height: 50px;
+  border-radius: 16px;
+  background: rgba(255, 61, 90, 0.18);
+  border: 1px solid rgba(255, 107, 127, 0.45);
+  color: #ff8ea0;
+  display: grid;
+  place-items: center;
+}
+.chat-confirm-ico svg { width: 24px; height: 24px; }
+.chat-confirm-card h3 { margin: 0; font-size: 1.08rem; color: #fff; }
+.chat-confirm-card p { margin: 0; font-size: 0.86rem; color: #bfd4ee; line-height: 1.65; }
+.chat-confirm-btns { display: flex; gap: 8px; width: 100%; margin-top: 6px; }
+.chat-confirm-btns .auth-btn { flex: 1; padding: 9px 12px; font-size: 0.86rem; justify-content: center; }
+
+/* Full Tabbed Emoji Picker (Reactions & Composer) */
+.emoji-pop {
+  width: min(340px, 92vw) !important;
+  padding: 10px !important;
+  border-radius: 18px !important;
+}
+.msg-react-pop {
+  width: min(304px, 84vw) !important;
+  padding: 9px !important;
+  border-radius: 16px !important;
+  display: grid !important;
+  grid-template-columns: 1fr !important;
+  gap: 7px !important;
+}
+.msg-react-pop[hidden] { display: none !important; }
+.emoji-tabs {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 3px;
+  padding: 3px;
+  border-radius: 11px;
+  background: rgba(3, 12, 29, 0.65);
+  border: 1px solid rgba(120, 191, 255, 0.16);
+}
+.emoji-tab {
+  font-size: 1.02rem;
+  line-height: 1;
+  padding: 6px 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+  opacity: 0.65;
+  transition: background 0.14s, opacity 0.14s, transform 0.12s;
+}
+.emoji-tab:hover { opacity: 1; background: rgba(255, 255, 255, 0.08); }
+.emoji-tab.active { opacity: 1; background: rgba(22, 140, 255, 0.36); box-shadow: inset 0 0 0 1px rgba(73, 215, 255, 0.48); }
+.emoji-full-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 3px;
+  max-height: 195px;
+  overflow-y: auto;
+  padding: 2px;
+}
+.emoji-pop .emoji-full-grid { grid-template-columns: repeat(8, 1fr); max-height: 215px; }
+.emoji-full-grid .emoji-item,
+.emoji-full-grid .msg-react-opt {
+  font-size: 1.28rem;
+  line-height: 1;
+  padding: 6px 0;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  cursor: pointer;
+  transition: transform 0.1s, background 0.1s;
+}
+.emoji-full-grid .emoji-item:hover,
+.emoji-full-grid .msg-react-opt:hover {
+  background: rgba(22, 140, 255, 0.32);
+  transform: scale(1.2);
+}
+
+/* Smooth Upgraded Video Player Lightbox */
+#videoLightbox {
+  border: 1px solid rgba(120, 191, 255, 0.36) !important;
+  border-radius: 22px !important;
+  background: linear-gradient(165deg, rgba(8, 26, 56, 0.96), rgba(4, 13, 30, 0.98)) !important;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  padding: 14px !important;
+  width: min(94vw, 920px) !important;
+  box-shadow: 0 36px 100px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
+}
+#videoLightbox::backdrop {
+  background: rgba(2, 9, 22, 0.88) !important;
+  backdrop-filter: blur(10px) !important;
+}
+.vlb-stage {
+  position: relative;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #000;
+  border: 1px solid rgba(120, 191, 255, 0.22);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.65);
+}
+#vlbVideo {
+  width: 100%;
+  max-height: 72vh;
+  display: block;
+  border-radius: 0 !important;
+  background: #000;
+}
+.vlb-audio-ctrl {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px 3px 4px;
+  border-radius: 12px;
+  background: rgba(12, 36, 74, 0.78);
+  border: 1px solid rgba(120, 191, 255, 0.26);
+}
+.vlb-vol {
+  width: 66px;
+  accent-color: #49d7ff;
+  cursor: pointer;
+}
+.vlb-icon-btn {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 10px;
+  border: 1px solid rgba(120, 191, 255, 0.28);
+  background: rgba(16, 48, 96, 0.72);
+  color: #e6f2ff;
+  cursor: pointer;
+  display: inline-grid;
+  place-items: center;
+  font-size: 1.15rem;
+  line-height: 1;
+  transition: background 0.16s, border-color 0.16s, transform 0.14s;
+}
+.vlb-icon-btn svg { width: 17px; height: 17px; }
+.vlb-icon-btn:hover { background: rgba(22, 140, 255, 0.34); border-color: rgba(73, 215, 255, 0.7); color: #fff; }
+.vlb-icon-btn.muted { color: #ff99a8; border-color: rgba(255, 107, 127, 0.45); background: rgba(255, 61, 90, 0.16); }
+.vlb-save-btn {
+  height: 34px;
+  padding: 0 13px;
+  border-radius: 10px;
+  border: 1px solid rgba(73, 215, 255, 0.5);
+  background: linear-gradient(135deg, rgba(22, 140, 255, 0.38), rgba(39, 197, 242, 0.26));
+  color: #fff;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: background 0.18s, border-color 0.18s, transform 0.14s;
+}
+.vlb-save-btn svg { width: 16px; height: 16px; }
+.vlb-save-btn:hover { background: linear-gradient(135deg, #168cff, #27c5f2); }
+.vlb-save-btn.saved {
+  border-color: rgba(56, 211, 159, 0.75) !important;
+  background: linear-gradient(135deg, rgba(22, 163, 106, 0.75), rgba(45, 212, 152, 0.6)) !important;
+  color: #fff !important;
+}
+.vlb-cap { margin: 10px 0 0; font-size: 0.9rem; }
+.msg-video-wrap { cursor: pointer; transition: transform 0.18s var(--ease-out), border-color 0.18s; }
+.msg-video-wrap:hover { border-color: rgba(73, 215, 255, 0.65); }
+@media (max-width: 520px) {
+  .vlb-vol { display: none; }
+  .vlb-audio-ctrl { padding: 0; border: 0; background: transparent; }
+}
 </style>
 </head>
 <body>
@@ -1056,21 +1578,28 @@ button.c-who { cursor:pointer; } button.c-who:hover strong { text-decoration:und
     <p id="lbCap" class="muted"></p>
   </dialog>
   <dialog id="chatsDialog" class="dlg chats-dlg" aria-label="الدردشات"></dialog>
-  <dialog id="videoLightbox" aria-label="عرض الفيديو">
+    <dialog id="videoLightbox" aria-label="عرض الفيديو">
     <div class="vlb-head">
-      <strong id="vlbTitle">🎥 عرض الفيديو</strong>
+      <strong id="vlbTitle">عرض الفيديو</strong>
       <div class="vlb-actions">
-        <a id="vlbDownload" class="auth-btn ghost" download style="text-decoration:none;padding:6px 12px;font-size:.82rem;">⬇ تحميل</a>
-        <button type="button" id="vlbClose" class="auth-btn ghost" aria-label="إغلاق">×</button>
+        <div class="vlb-audio-ctrl">
+          <button type="button" id="vlbMute" class="vlb-icon-btn" aria-label="كتم أو تشغيل الصوت" title="الصوت"></button>
+          <input type="range" id="vlbVol" class="vlb-vol" min="0" max="1" step="0.05" value="1" aria-label="مستوى الصوت">
+        </div>
+        <button type="button" id="vlbSave" class="vlb-save-btn" aria-label="حفظ الفيديو"></button>
+        <button type="button" id="vlbClose" class="vlb-icon-btn close" aria-label="إغلاق">×</button>
       </div>
     </div>
-    <video id="vlbVideo" controls playsinline></video>
-    <p id="vlbCap" class="muted"></p>
+    <div class="vlb-stage">
+      <video id="vlbVideo" controls playsinline preload="auto"></video>
+    </div>
+    <p id="vlbCap" class="muted vlb-cap"></p>
   </dialog>
   <div id="toast" role="status" aria-live="polite"></div>
   <button type="button" id="toTop" aria-label="العودة للأعلى" hidden>↑</button>
   <script src="config.js?v=27" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" defer></script>
   <script src="main.js?v=27" defer></script>
+  <button type="button" id="scrollTopBtn" aria-label="العودة للأعلى" title="العودة للأعلى">↑</button>
 </body>
 </html>

@@ -160,6 +160,23 @@ grid.append(b);
 }
 document.getElementById('lbClose').addEventListener('click', () => dlg.close());
 dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+dlg.addEventListener('cancel', e => {
+  const cf = mainPane && mainPane.querySelector('.chat-confirm-overlay');
+  if (cf) { e.preventDefault(); cf.remove(); return; }
+  const ov = mainPane && mainPane.querySelector('.grp-settings-overlay');
+  if (ov) { e.preventDefault(); ov.remove(); return; }
+  if (emojiPop && !emojiPop.hidden) { e.preventDefault(); emojiPop.hidden = true; return; }
+  const openReact = mainPane && mainPane.querySelector('.msg-react-pop:not([hidden])');
+  if (openReact) { e.preventDefault(); openReact.hidden = true; return; }
+});
+(function initScrollTop() {
+  const btn = $('scrollTopBtn');
+  if (!btn) return;
+  const onScroll = () => btn.classList.toggle('show', window.scrollY > 360);
+  window.addEventListener('scroll', onScroll, { passive: true });
+  btn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+  onScroll();
+})();
 render();
 document.addEventListener('langchange', render);
 })();
@@ -1155,7 +1172,19 @@ const CHAT_I18N = {
   'إرسال فيديو': ['Send video', 'Enviar video'],
   'رجوع': ['Back', 'Volver'],
   'صديق': ['Friend', 'Amigo'],
-  'عضو': ['members', 'miembros'],
+  'عضو': ['member', 'miembro'],
+  'العودة للأعلى': ['Back to top', 'Volver arriba'],
+  'عضو واحد': ['1 member', '1 miembro'],
+  'عضوان': ['2 members', '2 miembros'],
+  'حذف المحادثة؟': ['Delete chat?', '¿Eliminar chat?'],
+  'سيتم حذف جميع الرسائل من هذه المحادثة.': ['All messages in this chat will be deleted.', 'Se eliminarán todos los mensajes de este chat.'],
+  'تم مسح المحادثة ✓': ['Chat cleared ✓', 'Chat limpiado ✓'],
+  'تم الحفظ ✓': ['Saved ✓', 'Guardado ✓'],
+  'حفظ الفيديو': ['Save video', 'Guardar video'],
+  'عرض الفيديو': ['Video player', 'Reproductor de video'],
+  'كتم الصوت': ['Mute', 'Silenciar'],
+  'تشغيل الصوت': ['Unmute', 'Activar sonido'],
+  'مستوى الصوت': ['Volume', 'Volumen'],
   'أعضاء': ['members', 'miembros'],
   'إضافة عضو': ['Add member', 'Añadir miembro'],
   'تمت إضافة الصديق ✓': ['Friend added ✓', 'Amigo añadido ✓'],
@@ -1249,6 +1278,12 @@ function syncStaticBtns() {
   if (hp) hp.textContent = T('🚀 مشاريعي');
   const hw = document.querySelector('.hero-actions a[href="#watch"]');
   if (hw) hw.textContent = T('🎬 شاهد مع صديقك');
+  const st = $('scrollTopBtn');
+  if (st) { st.setAttribute('aria-label', T('العودة للأعلى')); st.title = T('العودة للأعلى'); }
+  const cd = $('chatsDialog');
+  if (cd) cd.setAttribute('aria-label', T('الدردشات'));
+  const vl = $('videoLightbox');
+  if (vl) vl.setAttribute('aria-label', T('🎥 عرض الفيديو'));
 }
 
 const dlg = $('chatsDialog');
@@ -1294,6 +1329,96 @@ const EMOJIS = [
   '🌟','🎵','🎬','📸','🎥','💬','👑','🚀','🌈','🍕','☕','🧃'
 ];
 const GROUP_ICONS = ['💬', '🎮', '🔥', '🎨', '🎵', '⭐', '🚀', '💙'];
+
+const EMOJI_CATS = [
+  ['😀', [
+    '😀','😃','😄','😁','😆','😅','🤣','😂','🙂','🙃','🫠','😉','😊','😇','🥰','😍','🤩','😘','😗','☺️','😚','😙','🥲','😋','😛','😜','🤪','😝','🤑','🤗','🤭','🫢','🫣','🤫','🤔','🫡','🤐','🤨','😐','😑','😶','🫥','😏','😒','🙄','😬','😮‍💨','🤥','🫨','😌','😔','😪','🤤','😴','😷','🤒','🤕','🤢','🤮','🤧','🥵','🥶','🥴','😵','😵‍💫','🤯','🤠','🥳','🥸','😎','🤓','🧐','😕','🫤','😟','🙁','☹️','😮','😯','😲','😳','🥺','🥹','😦','😧','😨','😰','😥','😢','😭','😱','😖','😣','😞','😓','😩','😫','🥱','😤','😡','😠','🤬','😈','👿','💀','☠️','💩','🤡','👹','👺','👻','👽','👾','🤖'
+  ]],
+  ['👍', [
+    '👋','🤚','🖐️','✋','🖖','🫱','🫲','🫳','🫴','🫷','🫸','👌','🤌','🤏','✌️','🤞','🫰','🤟','🤘','🤙','👈','👉','👆','🖕','👇','☝️','🫵','👍','👎','✊','👊','🤛','🤜','👏','🙌','🫶','👐','🤲','🤝','🙏','✍️','💅','🤳','💪','🦾','🦿','🦵','🦶','👂','🦻','👃','🧠','🫀','🫁','🦷','🦴','👀','👁️','👅','👄','🫦','👶','🧒','👦','👧','🧑','👱','👨','🧔','👩','🧓','👴','👵','🙍','🙎','🙅','🙆','💁','🙋','🧏','🙇','🤦','🤷','👮','🕵️','💂','🥷','👷','🫅','🤴','👸','👳','👲','🧕','🤵','👰','🤰','🫃','🫄','👼','🎅','🤶','🦸','🦹','🧙','🧚','🧛','🧜','🧝','🧞','🧟','🧌','💆','💇','🚶','🧍','🧎','🏃','💃','🕺','👯','🧖','🧗','🏋️','🤼','🤸','⛹️','🤾','🏌️','🏇','🧘','🏄','🏊','🤽','🚣','🚴','🚵'
+  ]],
+  ['❤️', [
+    '❤️','🧡','💛','💚','💙','🩵','💜','🤎','🖤','🩶','🤍','🩷','💔','❤️‍🔥','❤️‍🩹','❣️','💕','💞','💓','💗','💖','💘','💝','💟','☮️','✝️','☪️','🕉️','☸️','🪯','✡️','🔯','🕎','☯️','☦️','🛐','⛎','♈','♉','♊','♋','♌','♍','♎','♏','♐','♑','♒','♓','🆔','⚛️','💯','🔥','💥','💫','💦','💨','🕳️','✨','⭐','🌟','⚡','☄️','☀️','🌙','🌈','❄️','✅','❌','❓','❗','‼️','⁉️','⭕','🛑','⛔','🚫','💢','♻️','⚜️','🔱','📛','🔰','⚠️','🔔','🔕','🎵','🎶','➕','➖','✖️','➗','♾️','💲','💱','™️','©️','®️','✔️','☑️'
+  ]],
+  ['🐶', [
+    '🐶','🐱','🐭','🐹','🐰','🦊','🐻','🐼','🐻‍❄️','🐨','🐯','🦁','🐮','🐷','🐽','🐸','🐵','🙈','🙉','🙊','🐒','🐔','🐧','🐦','🐤','🐣','🐥','🦆','🦅','🦉','🦇','🐺','🐗','🐴','🦄','🐝','🪱','🐛','🦋','🐌','🐞','🐜','🪰','🪲','🪳','🦟','🦗','🕷️','🕸️','🦂','🐢','🐍','🦎','🦖','🦕','🐙','🦑','🦐','🦞','🦀','🐡','🐠','🐟','🐬','🐳','🐋','🦈','🐊','🐅','🐆','🦓','🦍','🦧','🦣','🐘','🦛','🦏','🐪','🐫','🦒','🦘','🦬','🐃','🐂','🐄','🐎','🐖','🐏','🐑','🦙','🐐','🦌','🐕','🐩','🦮','🐕‍🦺','🐈','🐈‍⬛','🪶','🐓','🦃','🦤','🦚','🦜','🦢','🦩','🕊️','🐇','🦝','🦨','🦡','🦫','🦦','🦥','🐁','🐀','🐿️','🦔','🌵','🎄','🌲','🌳','🌴','🪵','🌱','🌿','☘️','🍀','🎍','🪴','🎋','🍃','🍂','🍁','🍄','🐚','🪨','🌾','💐','🌷','🌹','🥀','🪷','🌺','🌸','🌼','🌻','🌞','🌝','🌛','🌜','🌚','🌕','🌖','🌗','🌘','🌑','🌒','🌓','🌔','🌎','🌍','🌏','☁️','⛅','⛈️','🌤️','🌥️','🌦️','🌧️','🌨️','🌩️','🌪️','🌫️','🌬️','☂️','☔','💧','🌊'
+  ]],
+  ['🍕', [
+    '🍏','🍎','🍐','🍊','🍋','🍌','🍉','🍇','🍓','🫐','🍈','🍒','🍑','🥭','🍍','🥥','🥝','🍅','🍆','🥑','🥦','🥬','🥒','🌶️','🫑','🌽','🥕','🫒','🧄','🧅','🥔','🍠','🥐','🥯','🍞','🥖','🥨','🧀','🥚','🍳','🧈','🥞','🧇','🥓','🥩','🍗','🍖','🦴','🌭','🍔','🍟','🍕','🫓','🥪','🥙','🧆','🌮','🌯','🫔','🥗','🥘','🫕','🥫','🍝','🍜','🍲','🍛','🍣','🍱','🥟','🦪','🍤','🍙','🍚','🍘','🍥','🥠','MOON','🍢','🍡','🍧','🍨','🍦','🥧','🧁','🍰','🎂','🍮','🍭','🍬','🍫','🍿','🍩','🍪','🌰','🥜','🫘','🍯','🥛','🍼','🫖','☕','🍵','🧃','🥤','🧋','🫙','🍶','🍺','🍻','🥂','🍷','🫗','🥃','🍸','🍹','🧉','🍾','🧊','🥄','🍴','🍽️','🥣','🥡','🥢','🧂'
+  ]],
+  ['🎮', [
+    '⚽','🏀','🏈','⚾','🥎','🎾','🏐','🏉','🥏','🎱','🪀','🏓','🏸','🏒','🏑','🥍','🏏','🪃','🥅','⛳','🪁','🏹','🎣','🤿','🥊','🥋','🎽','🛹','🛼','🛷','⛸️','🥌','🎿','⛷️','🏂','🪂','🏆','🥇','🥈','🥉','🏅','🎖️','🏵️','🎗️','🎫','🎟️','🎪','🤹','🎭','🩰','🎨','🎬','🎤','🎧','🎼','🎹','🥁','🪘','🎷','🎺','🪗','🎸','🪕','🎻','🎲','♟️','🎯','🎳','🎮','🕹️','🎰','🧩','🎉','🎊','🎈','🎁','🎀','🪅','🪩','🎆','🎇','🧨','✨','🎃','🎄','🎆','🎎','🎏','🎐','🧧'
+  ]],
+  ['🚀', [
+    '🚗','🚕','🚙','🚌','🚎','🏎️','🚓','🚑','🚒','🚐','🛻','🚚','🚛','🚜','🦯','🦽','🦼','🛴','🚲','🛵','🏍️','🛺','🚨','🚔','🚍','🚘','🚖','🚡','🚠','🚟','🚃','🚋','🚞','🚝','🚄','🚅','🚈','🚂','🚆','🚇','🚊','🚉','✈️','🛫','🛬','🛩️','💺','🛰️','🚀','🛸','🚁','🛶','⛵','🚤','🛥️','🛳️','⛴️','🚢','⚓','🪝','⛽','🚧','🚦','🚥','🗺️','🗿','🗽','🗼','🏰','🏯','🏟️','🎡','🎢','🎠','⛲','⛱️','🏖️','🏝️','🏜️','🌋','⛰️','🏔️','🗻','🏕️','⛺','🏠','🏡','🏘️','🏚️','🏗️','🏭','🏢','🏬','🏣','🏤','🏥','🏦','🏨','🏪','🏫','🏩','💒','🏛️','⛪','🕌','🕍','🛕','🕋','🌃','🏙️','🌄','🌅','🌆','🌇','🌉','🌌','🌠','🎇'
+  ]],
+  ['💡', [
+    '⌚','📱','📲','💻','⌨️','🖥️','🖨️','🖱️','🖲️','🕹️','🗜️','💽','💾','💿','📀','📼','📷','📸','📹','🎥','📽️','🎞️','📞','☎️','📟','📠','📺','📻','🎙️','🎚️','🎛️','🧭','⏱️','⏲️','⏰','🕰️','⌛','⏳','📡','🔋','🪫','🔌','💡','🔦','🕯️','🪔','🧯','🛢️','💸','💵','💴','💶','💷','🪙','💰','💳','💎','⚖️','🪜','🧰','🪛','🔧','🔨','⚒️','🛠️','⛏️',' Carpentry','🔩','⚙️','🧱','⛓️','🧲','🔫','💣','🧨','🪓','🔪','🗡️','⚔️','🛡️','🔮','🪄','🧿','💈','⚗️','🔭','🔬','🕳️','🩹','🩺','💊','💉','🩸','🧬','🦠','🧫','🧪','🌡️','🧹','🪠','🧺','🧻','🚽','🚰','🚿','🛁','🧼','🪥','RAZOR','🧽','🪣','🧴','🔑','🗝️','🚪','🪑','🛋️','🛏️','🛌','🧸','🪆','🖼️','🪞','🪟','🛍️','🛒','🎁','✉️','📧','📨','📩','📤','📥','📦','📫','📪','📬','📭','📮','🗳️','✏️','✒️','🖋️','🖊️','🖌️','🖍️','📝','💼','📁','📂','🗂️','📅','📆','🗒️','🗓️','📇','📈','📉','📊','📋','📌','📍','📎','🖇️','📏','📐','✂️','🗃️','🗄️','🗑️','🔒','🔓','🔏','🔐','🔑','🏷️','🔖'
+  ]]
+];
+// Filter out any accidental non-emoji placeholder strings
+EMOJI_CATS.forEach(c => { c[1] = c[1].filter(x => !/[a-zA-Z]/.test(x)); });
+
+function buildEmojiPicker(container, onPick, btnCls) {
+  container.textContent = '';
+  const tabsRow = el('div', 'emoji-tabs');
+  const grid = el('div', 'emoji-full-grid');
+  let activeCat = 0;
+
+  const renderCat = idx => {
+    activeCat = idx;
+    tabsRow.querySelectorAll('.emoji-tab').forEach((b, i) => b.classList.toggle('active', i === idx));
+    grid.textContent = '';
+    const list = EMOJI_CATS[idx][1];
+    const frag = document.createDocumentFragment();
+    list.forEach(em => {
+      const b = el('button', btnCls, em);
+      b.type = 'button';
+      b.addEventListener('click', e => {
+        e.stopPropagation();
+        onPick(em);
+      });
+      frag.append(b);
+    });
+    grid.append(frag);
+    grid.scrollTop = 0;
+  };
+
+  EMOJI_CATS.forEach(([icon], i) => {
+    const tb = el('button', 'emoji-tab' + (i === 0 ? ' active' : ''), icon);
+    tb.type = 'button';
+    tb.addEventListener('click', e => {
+      e.stopPropagation();
+      renderCat(i);
+    });
+    tabsRow.append(tb);
+  });
+
+  container.append(tabsRow, grid);
+  renderCat(0);
+}
+
+function mkUiSvg(d) {
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  s.setAttribute('viewBox', '0 0 24 24');
+  s.setAttribute('fill', 'none');
+  s.setAttribute('stroke', 'currentColor');
+  s.setAttribute('stroke-width', '2');
+  s.setAttribute('stroke-linecap', 'round');
+  s.setAttribute('stroke-linejoin', 'round');
+  s.setAttribute('width', '18');
+  s.setAttribute('height', '18');
+  s.setAttribute('aria-hidden', 'true');
+  s.innerHTML = d;
+  return s;
+}
+const SVG_SETTINGS = '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>';
+const SVG_TRASH = '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/>';
+const SVG_USER_PLUS = '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/>';
+const SVG_VOL_ON = '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>';
+const SVG_VOL_OFF = '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>';
+const SVG_DOWNLOAD = '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>';
+const SVG_CHECK = '<polyline points="20 6 9 17 4 12"/>';
 
 let state = {
   tab: 'all',
@@ -1490,6 +1615,17 @@ function groupMemberCount(g) {
   if (!g) return 1;
   if (Array.isArray(g.members) && g.members.length > 0) return g.members.length;
   return g.memberCount || 1;
+}
+
+function fmtMembersCount(n) {
+  const c = Math.max(1, Number(n) || 1);
+  const l = lang();
+  if (l === 'en') return c === 1 ? '1 member' : c + ' members';
+  if (l === 'es') return c === 1 ? '1 miembro' : c + ' miembros';
+  if (c === 1) return 'عضو واحد';
+  if (c === 2) return 'عضوان';
+  if (c >= 3 && c <= 10) return c + ' أعضاء';
+  return c + ' عضواً';
 }
 
 async function loadGroupMembers(g) {
@@ -1949,7 +2085,7 @@ function renderSidebarList() {
     top.append(el('span', 'chat-row-name', it.name));
     if (it.lastMsg) top.append(el('span', 'chat-row-time', fmtTime(it.lastMsg.createdAt)));
 
-    let subText = it.kind === 'group' ? (groupMemberCount(it.group) + ' ' + T('أعضاء')) : T('صديق');
+    let subText = it.kind === 'group' ? fmtMembersCount(groupMemberCount(it.group)) : T('صديق');
     if (it.lastMsg) {
       if (it.lastMsg.mediaType === 'image') subText = '📷 ' + T('صورة') + (it.lastMsg.text ? ' · ' + it.lastMsg.text : '');
       else if (it.lastMsg.mediaType === 'video') subText = '🎥 ' + T('فيديو') + (it.lastMsg.text ? ' · ' + it.lastMsg.text : '');
@@ -1993,7 +2129,7 @@ function activeConversationMeta() {
     if (!g) return null;
     const cnt = groupMemberCount(g);
     const names = (g.members || []).map(m => memberDisplayName(m)).join('، ');
-    return { kind: 'group', key: state.activeKey, name: g.name, icon: g.icon || '💬', imageUrl: g.imageUrl || '', subtitle: cnt + ' ' + T('أعضاء') + (names ? ' · ' + names : ''), group: g };
+    return { kind: 'group', key: state.activeKey, name: g.name, icon: g.icon || '💬', imageUrl: g.imageUrl || '', subtitle: fmtMembersCount(cnt) + (names ? ' · ' + names : ''), group: g };
   }
   return null;
 }
@@ -2015,24 +2151,96 @@ function fmtDayLabel(iso) {
   } catch (e) { return ''; }
 }
 
+let vlbCurrentUrl = '';
+function syncVlbMuteIcon() {
+  const v = $('vlbVideo'), mBtn = $('vlbMute');
+  if (!v || !mBtn) return;
+  const isMuted = v.muted || v.volume === 0;
+  mBtn.textContent = '';
+  mBtn.append(mkUiSvg(isMuted ? SVG_VOL_OFF : SVG_VOL_ON));
+  mBtn.classList.toggle('muted', isMuted);
+  mBtn.title = isMuted ? T('تشغيل الصوت') : T('كتم الصوت');
+  mBtn.setAttribute('aria-label', mBtn.title);
+}
+
+function setVlbSaveState(saved) {
+  const sBtn = $('vlbSave');
+  if (!sBtn) return;
+  sBtn.textContent = '';
+  sBtn.classList.toggle('saved', !!saved);
+  sBtn.append(mkUiSvg(saved ? SVG_CHECK : SVG_DOWNLOAD), el('span', '', saved ? T('تم الحفظ ✓') : T('حفظ')));
+}
+
 function openVideoLightbox(url, caption) {
-  const vlb = $('videoLightbox'), v = $('vlbVideo'), cap = $('vlbCap'), dl = $('vlbDownload'), titleEl = $('vlbTitle');
+  const vlb = $('videoLightbox'), v = $('vlbVideo'), cap = $('vlbCap'), titleEl = $('vlbTitle'), vol = $('vlbVol');
   if (!vlb || !v) return;
-  if (titleEl) titleEl.textContent = T('🎥 عرض الفيديو');
-  if (dl) { dl.textContent = T('⬇ تحميل'); dl.href = url; }
+  vlbCurrentUrl = url;
+  if (titleEl) titleEl.textContent = T('عرض الفيديو');
+  setVlbSaveState(false);
   v.src = url;
-  if (cap) cap.textContent = caption || '';
+  v.muted = false;
+  if (vol) vol.value = String(v.volume || 1);
+  syncVlbMuteIcon();
+  if (cap) { cap.textContent = caption || ''; cap.hidden = !caption; }
   vlb.showModal();
-  v.play().catch(() => {});
+  v.play().catch(() => {
+    v.muted = true;
+    syncVlbMuteIcon();
+    v.play().catch(() => {});
+  });
 }
 
 (function initVideoLightbox() {
-  const vlb = $('videoLightbox'), v = $('vlbVideo'), cl = $('vlbClose');
+  const vlb = $('videoLightbox'), v = $('vlbVideo'), cl = $('vlbClose'), mBtn = $('vlbMute'), vol = $('vlbVol'), sBtn = $('vlbSave');
   if (!vlb) return;
   const stop = () => { if (v) { v.pause(); v.removeAttribute('src'); v.load(); } };
   if (cl) cl.addEventListener('click', () => vlb.close());
   vlb.addEventListener('click', e => { if (e.target === vlb) vlb.close(); });
   vlb.addEventListener('close', stop);
+  if (mBtn && v) {
+    mBtn.addEventListener('click', () => {
+      v.muted = !v.muted;
+      if (!v.muted && v.volume === 0) { v.volume = 1; if (vol) vol.value = '1'; }
+      syncVlbMuteIcon();
+    });
+  }
+  if (vol && v) {
+    vol.addEventListener('input', () => {
+      v.volume = Number(vol.value);
+      v.muted = v.volume === 0;
+      syncVlbMuteIcon();
+    });
+  }
+  if (v) v.addEventListener('volumechange', syncVlbMuteIcon);
+  if (sBtn) {
+    sBtn.addEventListener('click', async () => {
+      if (!vlbCurrentUrl) return;
+      try {
+        const res = await fetch(vlbCurrentUrl);
+        const blob = await res.blob();
+        const objUrl = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = objUrl;
+        a.download = 'doey-video-' + Date.now() + '.mp4';
+        document.body.append(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(objUrl), 2500);
+      } catch (e) {
+        const a = document.createElement('a');
+        a.href = vlbCurrentUrl;
+        a.download = 'doey-video-' + Date.now() + '.mp4';
+        a.target = '_blank';
+        a.rel = 'noopener';
+        document.body.append(a);
+        a.click();
+        a.remove();
+      }
+      setVlbSaveState(true);
+      toast(T('تم الحفظ ✓'));
+      setTimeout(() => setVlbSaveState(false), 2600);
+    });
+  }
 })();
 
 let replyBarEl = null;
@@ -2143,31 +2351,29 @@ function renderMainPane() {
     cntBtn.setAttribute('aria-label', T('أعضاء الغروب'));
     cntBtn.addEventListener('click', () => openGroupSettings(meta.group, 'members'));
 
-    const addMemBtn = el('button', 'chats-tool-btn', '➕');
+    const addMemBtn = el('button', 'chats-tool-btn');
     addMemBtn.type = 'button';
     addMemBtn.title = T('إضافة عضو');
     addMemBtn.setAttribute('aria-label', T('إضافة عضو'));
-    addMemBtn.style.width = '34px'; addMemBtn.style.height = '34px'; addMemBtn.style.fontSize = '.9rem';
+    addMemBtn.style.width = '34px'; addMemBtn.style.height = '34px'; addMemBtn.style.padding = '0';
+    addMemBtn.append(mkUiSvg(SVG_USER_PLUS));
     addMemBtn.addEventListener('click', () => addMemberToGroup(meta.group));
 
-    const settingsBtn = el('button', 'chats-tool-btn', '⚙️');
+    const settingsBtn = el('button', 'chats-tool-btn settings-ico');
     settingsBtn.type = 'button';
     settingsBtn.title = T('إعدادات الغروب');
     settingsBtn.setAttribute('aria-label', T('إعدادات الغروب'));
-    settingsBtn.style.width = '34px'; settingsBtn.style.height = '34px'; settingsBtn.style.fontSize = '.95rem';
+    settingsBtn.style.width = '34px'; settingsBtn.style.height = '34px'; settingsBtn.style.padding = '0';
+    settingsBtn.append(mkUiSvg(SVG_SETTINGS));
     settingsBtn.addEventListener('click', () => openGroupSettings(meta.group, 'settings'));
 
     headActions.append(cntBtn, addMemBtn, settingsBtn);
   }
-  const clearBtn = el('button', 'chats-tool-btn', '🧹');
+  const clearBtn = el('button', 'chats-tool-btn danger-ico');
   clearBtn.type = 'button'; clearBtn.title = T('مسح المحادثة'); clearBtn.setAttribute('aria-label', T('مسح المحادثة'));
-  clearBtn.style.width = '34px'; clearBtn.style.height = '34px'; clearBtn.style.fontSize = '.95rem';
-  clearBtn.addEventListener('click', () => {
-    state.messages[meta.key] = [];
-    persistRoomMessages(meta.key);
-    renderMessages();
-    renderSidebarList();
-  });
+  clearBtn.style.width = '34px'; clearBtn.style.height = '34px'; clearBtn.style.padding = '0';
+  clearBtn.append(mkUiSvg(SVG_TRASH));
+  clearBtn.addEventListener('click', () => openClearChatConfirm(meta.key));
   headActions.append(clearBtn);
   head.append(headActions);
 
@@ -2190,17 +2396,11 @@ function renderMainPane() {
 
   emojiPop = el('div', 'emoji-pop');
   emojiPop.hidden = true;
-  const eGrid = el('div', 'emoji-grid');
-  EMOJIS.forEach(em => {
-    const eb = el('button', 'emoji-item', em);
-    eb.type = 'button';
-    eb.addEventListener('click', () => {
-      composeInput.value += em;
-      composeInput.focus();
-    });
-    eGrid.append(eb);
-  });
-  emojiPop.append(eGrid);
+  emojiPop.addEventListener('click', e => e.stopPropagation());
+  buildEmojiPicker(emojiPop, em => {
+    composeInput.value += em;
+    composeInput.focus();
+  }, 'emoji-item');
 
   const mkSvg = (d, vb = '0 0 24 24') => {
     const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -2410,6 +2610,11 @@ function renderMessages() {
         vid.pause();
         openVideoLightbox(m.mediaUrl, m.text || '');
       });
+      vid.addEventListener('click', e => {
+        e.preventDefault();
+        vid.pause();
+        openVideoLightbox(m.mediaUrl, m.text || '');
+      });
       vBar.append(dur, expBtn);
       vWrap.append(vid, vBar);
       bubble.append(vWrap);
@@ -2454,21 +2659,19 @@ function renderMessages() {
     reactBtn.type = 'button'; reactBtn.title = T('تفاعل'); reactBtn.setAttribute('aria-label', T('تفاعل'));
     const reactPop = el('div', 'msg-react-pop');
     reactPop.hidden = true;
-    const REACT_EMOJIS = ['❤️','👍','😂','😮','😢','😡','🔥','👏','🎉','💯','😍','🤩','🥳','🙏','💪','✨','👀','💀','🤯','🫶','🎮','🏆','🚀','💙'];
-    REACT_EMOJIS.forEach(em => {
-      const opt = el('button', 'msg-react-opt', em);
-      opt.type = 'button';
-      opt.addEventListener('click', e => {
-        e.stopPropagation();
-        reactPop.hidden = true;
-        toggleMsgReact(roomKey, m.id, em);
-      });
-      reactPop.append(opt);
-    });
+    reactPop.addEventListener('click', e => e.stopPropagation());
+    let reactBuilt = false;
     reactBtn.addEventListener('click', e => {
       e.stopPropagation();
       const wasHidden = reactPop.hidden;
       msgsEl.querySelectorAll('.msg-react-pop').forEach(p => { p.hidden = true; });
+      if (wasHidden && !reactBuilt) {
+        buildEmojiPicker(reactPop, em => {
+          reactPop.hidden = true;
+          toggleMsgReact(roomKey, m.id, em);
+        }, 'msg-react-opt');
+        reactBuilt = true;
+      }
       reactPop.hidden = !wasHidden;
     });
     reactWrap.append(reactBtn, reactPop);
@@ -2515,6 +2718,42 @@ async function addMemberToGroup(g) {
   toast(T('تمت إضافة العضو ✓') + ' (' + next.name + ')');
   renderMainPane();
   renderSidebarList();
+}
+
+function openClearChatConfirm(roomKey) {
+  if (!mainPane || !roomKey) return;
+  const prev = mainPane.querySelector('.chat-confirm-overlay');
+  if (prev) prev.remove();
+
+  const overlay = el('div', 'chat-confirm-overlay');
+  const card = el('div', 'chat-confirm-card');
+  const ico = el('div', 'chat-confirm-ico');
+  ico.append(mkUiSvg(SVG_TRASH));
+
+  const title = el('h3', '', T('حذف المحادثة؟'));
+  const desc = el('p', '', T('سيتم حذف جميع الرسائل من هذه المحادثة.'));
+  const btns = el('div', 'chat-confirm-btns');
+  const confirmBtn = el('button', 'auth-btn grp-confirm-yes', T('تأكيد الحذف'));
+  confirmBtn.type = 'button';
+  const cancelBtn = el('button', 'auth-btn ghost', T('إلغاء'));
+  cancelBtn.type = 'button';
+
+  const close = () => overlay.remove();
+  overlay.addEventListener('click', e => { if (e.target === overlay) close(); });
+  cancelBtn.addEventListener('click', close);
+  confirmBtn.addEventListener('click', () => {
+    state.messages[roomKey] = [];
+    persistRoomMessages(roomKey);
+    close();
+    renderMessages();
+    renderSidebarList();
+    toast(T('تم مسح المحادثة ✓'));
+  });
+
+  btns.append(confirmBtn, cancelBtn);
+  card.append(ico, title, desc, btns);
+  overlay.append(card);
+  mainPane.append(overlay);
 }
 
 async function openGroupSettings(g, initialTab = 'settings') {
@@ -2571,7 +2810,7 @@ async function openGroupSettings(g, initialTab = 'settings') {
   heroAvatarWrap.append(makeGroupAvatar(g, 72));
   const heroName = el('strong', '', g.name);
   const pills = el('div', 'grp-settings-pills');
-  pills.append(el('span', 'grp-pill', '👥 ' + T('عدد الأعضاء') + ': ' + groupMemberCount(g)));
+  pills.append(el('span', 'grp-pill', '👥 ' + fmtMembersCount(groupMemberCount(g))));
   if (admin) {
     pills.append(el('span', 'grp-pill admin', '👑 ' + T('أنت المسؤول')));
   } else {
@@ -2773,7 +3012,7 @@ async function openGroupSettings(g, initialTab = 'settings') {
     const peerSub = mainPane.querySelector('.chats-main-head .chats-peer span');
     if (peerSub) {
       const names = (g.members || []).map(m => memberDisplayName(m)).join('، ');
-      peerSub.textContent = groupMemberCount(g) + ' ' + T('أعضاء') + (names ? ' · ' + names : '');
+      peerSub.textContent = fmtMembersCount(groupMemberCount(g)) + (names ? ' · ' + names : '');
     }
     openGroupSettings(g);
   };
