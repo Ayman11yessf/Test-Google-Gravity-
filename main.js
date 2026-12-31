@@ -160,23 +160,6 @@ grid.append(b);
 }
 document.getElementById('lbClose').addEventListener('click', () => dlg.close());
 dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
-dlg.addEventListener('cancel', e => {
-  const cf = mainPane && mainPane.querySelector('.chat-confirm-overlay');
-  if (cf) { e.preventDefault(); cf.remove(); return; }
-  const ov = mainPane && mainPane.querySelector('.grp-settings-overlay');
-  if (ov) { e.preventDefault(); ov.remove(); return; }
-  if (emojiPop && !emojiPop.hidden) { e.preventDefault(); emojiPop.hidden = true; return; }
-  const openReact = mainPane && mainPane.querySelector('.msg-react-pop:not([hidden])');
-  if (openReact) { e.preventDefault(); openReact.hidden = true; return; }
-});
-(function initScrollTop() {
-  const btn = $('scrollTopBtn');
-  if (!btn) return;
-  const onScroll = () => btn.classList.toggle('show', window.scrollY > 360);
-  window.addEventListener('scroll', onScroll, { passive: true });
-  btn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
-  onScroll();
-})();
 render();
 document.addEventListener('langchange', render);
 })();
@@ -1278,8 +1261,6 @@ function syncStaticBtns() {
   if (hp) hp.textContent = T('🚀 مشاريعي');
   const hw = document.querySelector('.hero-actions a[href="#watch"]');
   if (hw) hw.textContent = T('🎬 شاهد مع صديقك');
-  const st = $('scrollTopBtn');
-  if (st) { st.setAttribute('aria-label', T('العودة للأعلى')); st.title = T('العودة للأعلى'); }
   const cd = $('chatsDialog');
   if (cd) cd.setAttribute('aria-label', T('الدردشات'));
   const vl = $('videoLightbox');
@@ -3178,6 +3159,15 @@ async function openChatsModal() {
 chatsBtn.addEventListener('click', openChatsModal);
 if (heroChatsBtn) heroChatsBtn.addEventListener('click', openChatsModal);
 dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+dlg.addEventListener('cancel', e => {
+  const cf = mainPane && mainPane.querySelector('.chat-confirm-overlay');
+  if (cf) { e.preventDefault(); cf.remove(); return; }
+  const ov = mainPane && mainPane.querySelector('.grp-settings-overlay');
+  if (ov) { e.preventDefault(); ov.remove(); return; }
+  if (emojiPop && !emojiPop.hidden) { e.preventDefault(); emojiPop.hidden = true; return; }
+  const openReact = mainPane && mainPane.querySelector('.msg-react-pop:not([hidden])');
+  if (openReact) { e.preventDefault(); openReact.hidden = true; return; }
+});
 document.addEventListener('doey-auth', async () => {
   await loadAllData();
   subscribeRealtime();
